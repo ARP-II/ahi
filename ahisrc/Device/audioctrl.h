@@ -20,11 +20,28 @@
      MA 02139, USA.
 */
 
-#ifndef _AUDIOCTRL_H_
-#define _AUDIOCTRL_H_
+#ifndef ahi_audioctrl_h
+#define ahi_audioctrl_h
 
 #include "ahi_def.h"
 
-struct AHIPrivAudioCtrl* CreateAudioCtrl(struct TagItem *tags);
+struct AHIAudioCtrl*
+AllocAudioA( struct TagItem* tags,
+             struct AHIBase* AHIBase );
 
-#endif /* _AUDIOCTRL_H_ */
+ULONG
+FreeAudio( struct AHIPrivAudioCtrl* audioctrl,
+           struct AHIBase*          AHIBase );
+
+ULONG
+KillAudio( struct AHIBase* AHIBase );
+
+ULONG
+ControlAudioA( struct AHIPrivAudioCtrl* audioctrl,
+               struct TagItem*          tags,
+               struct AHIBase*          AHIBase );
+
+struct AHIPrivAudioCtrl*
+CreateAudioCtrl( struct TagItem *tags );
+
+#endif /* ahi_audioctrl_h */
