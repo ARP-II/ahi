@@ -1,3 +1,78 @@
+2004-07-27  Martin Blom  <martin@blom.org>
+
+	* Released emu10kx.audio 5.17.
+
+	* Released ahi.device 5.49.
+
+	* ahi.device: Added backward mixing in 7.1 modes.
+
+	* ahi.device: Fixed a couple of bugs in the 7.1 code.
+
+	* emu10kx.audio: Replaced the EMU10k1 routing completely. Disabled
+	most of the patch manager. Somebody needs to fix it for Audigy
+	cards.
+
+	* emu10kx.audio: Added 5.1 multichannel support for Live!
+	cards. And there was much rejoicing.
+
+2004-07-26  Martin Blom  <martin@blom.org>
+
+	* Examples/Low-level/Test-7.1: Added a 7.1 test example.
+
+	* AROS, DEVICE, EMU10KX, FILESAVE, PAULA, TOCCATA, VOID,
+	WAVETOOLS (mode files): Enabled panning for all mono modes.
+
+	* Released void.audio 5.8.
+
+	* void.audio: Added a comment about locking the actual hardware in
+	AHIsub_AllocAudio().
+
+	* void.audio: Added 7.1 "support".
+
+2004-07-25  Martin Blom  <martin@blom.org>
+
+	* Released AHI preferences 5.13.
+
+	* Released ahi.device 5.48.
+
+	* AHI preferences: Added selection of volume scaling mode. And
+	there was much rejoicing.
+
+	* ahi.device: Implemented a couple of alternatives to that
+	horrible "safe scaling" thing. [Daniel Westerberg, Hubert Maier
+	and a thousand others]
+
+2004-07-07  Martin Blom  <martin@blom.org>
+
+	* emu10kx.audio: AHIDB_MaxRecordSamples returned twice the number
+	of samples actually used. [Davy Wentzler]
+
+2004-06-26  Martin Blom  <martin@blom.org>
+
+	* Released AHI 5.12.
+
+2004-06-12  Martin Blom  <martin@blom.org>
+
+	* ahi.device: Avoid memory trashing when opening AHI_NO_UNIT using
+	a V2-sized AHIRequest. [Harry Sintonen]
+
+2004-06-09  Martin Blom  <martin@blom.org>
+
+	* Released device.audio 5.1.
+
+	* device.audio: Clear audio buffers before playing the first time
+	(removes the noise in the beginning). 
+
+2004-06-08  Martin Blom  <martin@blom.org>
+
+	* Added 7.1 multichannel support. And there was much rejoicing.
+
+	* Added missing TAG_DONEs to ScanAudioModes.
+
+2004-06-04  Martin Blom  <martin@blom.org>
+
+	* Forked off BRANCH_6.
+
 2004-06-02  Martin Blom  <martin@blom.org>
 
 	* Released AHI preferences 5.12.
