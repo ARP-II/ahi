@@ -181,7 +181,7 @@ AHIObtainSemaphore( struct SignalSemaphore* sigSem )
   struct Task *me;
 
   Disable(); // Not Forbid()!
-  me=SysBase->ThisTask;
+  me = FindTask(NULL);
   sigSem->ss_QueueCount++;
   if( sigSem->ss_QueueCount == 0 )
   {
