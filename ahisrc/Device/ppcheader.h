@@ -23,28 +23,41 @@
 #ifndef _PPCHEADER_H_
 #define _PPCHEADER_H_
 
-#include <powerpc/powerpc.h>
+#include <dos/dosextens.h>
 
 #include "ahi_def.h"
 
-struct WarpUpContext
+struct PowerPCContext
 {
-  int                 Active;
-  struct AudioCtrl*   AudioCtrl;
-  struct Library*     PowerPCBase;
-  void*               XLock;
-  struct Hook*        Hook;
-  void*	              Dst;
+  volatile int              Command;
+  volatile void*            Argument;
+
+  struct Processs*          SlaveProcess;
+  void*                     CurrentMixBuffer;
+
+  int                       Active;
+  struct Hook*              Hook;
+  void*	                    Dst;
+  void*                     XLock;
+
+  struct AHIPrivAudioCtrl*  AudioCtrl;
+  struct Library*           PowerPCBase;
 };
 
-struct PowerUpContext
+struct PPCHandlerMessage
 {
-  void*               Port;
-  void*               Msg;
-  void*               Task;
-  struct AudioCtrl*   AudioCtrl;
-  struct Hook*        Hook;
-  void*	              Dst;
+  struct Message           Message;
+  struct AHIPrivAudioCtrl* AudioCtrl;
 };
+
+#define PPCC_COM_NONE          0
+#define PPCC_COM_START         1
+#define PPCC_COM_ACK           2
+#define PPCC_COM_INIT          3
+#define PPCC_COM_SOUNDFUNC     4
+#define PPCC_COM_QUIT          5
+#define PPCC_COM_DEBUG         6
+#define PPCC_COM_FINISHED      7
+
 
 #endif /* _PPCHEADER_H_ */
