@@ -29,23 +29,6 @@
 
 struct ISAPNPBase;
 
-struct ISAPNP_Card;
-struct ISAPNP_Device;
-
-struct ISAPNP_Card* ASMCALL
-PNPISA_AllocCard( REG( a6, struct ISAPNPBase* res ) );
-
-void ASMCALL
-PNPISA_FreeCard( REG( a0, struct ISAPNP_Card* card ),
-                 REG( a6, struct ISAPNPBase*  res ) );
-
-struct ISAPNP_Device* ASMCALL
-PNPISA_AllocDevice( REG( a6, struct ISAPNPBase* res ) );
-
-void ASMCALL
-PNPISA_FreeDevice( REG( a0, struct ISAPNP_Device* dev ),
-                   REG( a6, struct ISAPNPBase*    res ) );
-
 BOOL ASMCALL
 PNPISA_ConfigureCards( REG( a6, struct ISAPNPBase* res ) );
 
