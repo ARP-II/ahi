@@ -192,7 +192,7 @@ MethodPrepare(Class* class, Object* object, struct AHIP_Processor_Process* msg) 
 ** MethodProcess **************************************************************
 ******************************************************************************/
 
-BOOL
+ULONG
 MethodProcess(Class* class, Object* object, struct AHIP_Processor_Process* msg) {
   struct AHIClassBase* AHIClassBase = (struct AHIClassBase*) class->cl_UserData;
   struct AHIClassData* AHIClassData = (struct AHIClassData*) INST_DATA(class, object);
@@ -200,22 +200,27 @@ MethodProcess(Class* class, Object* object, struct AHIP_Processor_Process* msg) 
   Object* ostate = (Object*) AHIClassData->members.mlh_Head;
   Object* member;
 
-  BOOL result = TRUE;
+  ULONG result = AHIV_Processor_Process_PERFORM;
   
   if (!AHIClassData->busy) {
     SetAttrs(object, AHIA_Error, AHIE_Processor_ObjectNotReady, TAG_DONE);
 //    SetSuperAttrs(class, object, AHIA_Error, AHIE_Processor_ObjectNotReady, TAG_DONE);
-    return FALSE;
+    return AHIV_Processor_Process_FAIL;
   }
   
   while ((member = NextObject(&ostate)) != NULL) {
-    if (!DoMethodA(member, (Msg) msg)) {
-      result = FALSE;
+    if (DoMethodA(member, (Msg) msg) == AHIV_Processor_Process_FAIL) {
+      result = AHIV_Processor_Process_FAIL;
       break;
     }
   }
 
-  return result != FALSE;
+  if (result == AHIV_Processor_Process_PERFORM && AHIClassData->disabled) {
+    return AHIV_Processor_Process_SKIP;
+  }
+  else {
+    return result;
+  }
 }
 
 
