@@ -122,11 +122,14 @@ static const struct Resident RomTag =
 ** Globals ********************************************************************
 ******************************************************************************/
 
+#if !defined( __AMIGAOS4__ )
 struct ExecBase           *SysBase        = NULL;
-struct AHIBase            *AHIBase        = NULL;
 struct DosLibrary         *DOSBase        = NULL;
-struct Library            *GadToolsBase   = NULL;
 struct GfxBase            *GfxBase        = NULL;
+#endif
+
+struct AHIBase            *AHIBase        = NULL;
+struct Library            *GadToolsBase   = NULL;
 struct Library            *IFFParseBase   = NULL;
 struct IntuitionBase      *IntuitionBase  = NULL;
 struct LocaleBase         *LocaleBase     = NULL;
@@ -134,8 +137,10 @@ struct Device             *TimerBase      = NULL;
 struct UtilityBase        *UtilityBase    = NULL;
 
 #if defined( __AMIGAOS4__ )
+struct Library            *SysBase        = NULL;
+struct Library            *DOSBase        = NULL;
+struct Library            *GfxBase        = NULL;
 struct ExecIFace          *IExec          = NULL;
-struct AHIIFace           *IAHI           = NULL;
 struct DOSIFace           *IDOS           = NULL;
 struct GadToolsIFace      *IGadTools      = NULL;
 struct GraphicsIFace      *IGraphics      = NULL;
@@ -144,7 +149,6 @@ struct IntuitionIFace     *IIntuition     = NULL;
 struct LocaleIFace        *ILocale        = NULL;
 struct TimerIFace         *ITimer         = NULL;
 struct UtilityIFace       *IUtility       = NULL;
-struct AHIsubIFace        *IAHIsub        = NULL;
 #endif
 
 struct Resident           *MorphOSRes     = NULL;
@@ -157,28 +161,46 @@ void                      *PPCObject      = NULL;
 
 ADDFUNC* AddByteMonoPtr                   = NULL;
 ADDFUNC* AddByteStereoPtr                 = NULL;
+ADDFUNC* AddByte71Ptr                     = NULL;
 ADDFUNC* AddBytesMonoPtr                  = NULL;
 ADDFUNC* AddBytesStereoPtr                = NULL;
+ADDFUNC* AddBytes71Ptr                    = NULL;
 ADDFUNC* AddWordMonoPtr                   = NULL;
 ADDFUNC* AddWordStereoPtr                 = NULL;
+ADDFUNC* AddWord71Ptr                     = NULL;
 ADDFUNC* AddWordsMonoPtr                  = NULL;
 ADDFUNC* AddWordsStereoPtr                = NULL;
+ADDFUNC* AddWords71Ptr                    = NULL;
 ADDFUNC* AddLongMonoPtr                   = NULL;
 ADDFUNC* AddLongStereoPtr                 = NULL;
+ADDFUNC* AddLong71Ptr                     = NULL;
 ADDFUNC* AddLongsMonoPtr                  = NULL;
 ADDFUNC* AddLongsStereoPtr                = NULL;
+ADDFUNC* Add71MonoPtr                     = NULL;
+ADDFUNC* Add71StereoPtr                   = NULL;
+ADDFUNC* AddLongs71Ptr                    = NULL;
+ADDFUNC* Add7171Ptr                       = NULL;
 ADDFUNC* AddByteMonoBPtr                  = NULL;
 ADDFUNC* AddByteStereoBPtr                = NULL;
+ADDFUNC* AddByte71BPtr                    = NULL;
 ADDFUNC* AddBytesMonoBPtr                 = NULL;
 ADDFUNC* AddBytesStereoBPtr               = NULL;
+ADDFUNC* AddBytes71BPtr                   = NULL;
 ADDFUNC* AddWordMonoBPtr                  = NULL;
 ADDFUNC* AddWordStereoBPtr                = NULL;
+ADDFUNC* AddWord71BPtr                    = NULL;
 ADDFUNC* AddWordsMonoBPtr                 = NULL;
 ADDFUNC* AddWordsStereoBPtr               = NULL;
+ADDFUNC* AddWords71BPtr                   = NULL;
 ADDFUNC* AddLongMonoBPtr                  = NULL;
 ADDFUNC* AddLongStereoBPtr                = NULL;
+ADDFUNC* AddLong71BPtr                    = NULL;
 ADDFUNC* AddLongsMonoBPtr                 = NULL;
 ADDFUNC* AddLongsStereoBPtr               = NULL;
+ADDFUNC* AddLongs71BPtr                   = NULL;
+ADDFUNC* Add71MonoBPtr                    = NULL;
+ADDFUNC* Add71StereoBPtr                  = NULL;
+ADDFUNC* Add7171BPtr                      = NULL;
 
 ADDFUNC* AddLofiByteMonoPtr               = NULL;
 ADDFUNC* AddLofiByteStereoPtr             = NULL;
@@ -222,7 +244,7 @@ static const char VersTag[] =
  " version.\r\n";
 #else
 static const char VersTag[] =
- "$VER: " AHINAME " " VERS " ©1994-2003 Martin Blom. "
+ "$VER: " AHINAME " " VERS " (C)1994-2003 Martin Blom. "
  "603e" 
  " version.\r\n";
 #endif
@@ -667,28 +689,47 @@ OpenLibs ( void )
 
   AddByteMonoPtr         = AddByteMono;
   AddByteStereoPtr       = AddByteStereo;
+  AddByte71Ptr           = AddByte71;
   AddBytesMonoPtr        = AddBytesMono;
   AddBytesStereoPtr      = AddBytesStereo;
+  AddBytes71Ptr          = AddBytes71;
   AddWordMonoPtr         = AddWordMono;
   AddWordStereoPtr       = AddWordStereo;
+  AddWord71Ptr           = AddWord71;
   AddWordsMonoPtr        = AddWordsMono;
   AddWordsStereoPtr      = AddWordsStereo;
+  AddWords71Ptr          = AddWords71;
   AddLongMonoPtr         = AddLongMono;
   AddLongStereoPtr       = AddLongStereo;
+  AddLong71Ptr           = AddLong71;
   AddLongsMonoPtr        = AddLongsMono;
   AddLongsStereoPtr      = AddLongsStereo;
+  Add71MonoPtr           = Add71Mono;
+  Add71StereoPtr         = Add71Stereo;
+  AddLongs71Ptr          = AddLongs71;
+  Add7171Ptr             = Add7171;
+ 
   AddByteMonoBPtr        = AddByteMonoB;
   AddByteStereoBPtr      = AddByteStereoB;
+  AddByte71BPtr          = AddByte71B;
   AddBytesMonoBPtr       = AddBytesMonoB;
   AddBytesStereoBPtr     = AddBytesStereoB;
+  AddBytes71BPtr         = AddBytes71B;
   AddWordMonoBPtr        = AddWordMonoB;
   AddWordStereoBPtr      = AddWordStereoB;
+  AddWord71BPtr          = AddWord71B;
   AddWordsMonoBPtr       = AddWordsMonoB;
   AddWordsStereoBPtr     = AddWordsStereoB;
+  AddWords71BPtr         = AddWords71B;
   AddLongMonoBPtr        = AddLongMonoB;
   AddLongStereoBPtr      = AddLongStereoB;
+  AddLong71BPtr          = AddLong71B;
   AddLongsMonoBPtr       = AddLongsMonoB;
   AddLongsStereoBPtr     = AddLongsStereoB;
+  AddLongs71BPtr         = AddLongs71B;
+  Add71MonoBPtr          = Add71MonoB;
+  Add71StereoBPtr        = Add71StereoB;
+  Add7171BPtr            = Add7171B;
 
   AddLofiByteMonoPtr     = AddLofiByteMono;
   AddLofiByteStereoPtr   = AddLofiByteStereo;
