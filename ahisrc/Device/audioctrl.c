@@ -137,6 +137,7 @@ static struct TagItem boolmap[] =
   { AHIDB_PingPong,  AHIACF_PINGPONG },
   { AHIDB_Record,    AHIACF_RECORD },
   { AHIDB_MultTable, AHIACF_MULTTAB },
+  { AHIDB_MultiChannel, AHIACF_MULTICHANNEL },
   { TAG_DONE,        0 }
 };
 
@@ -472,6 +473,9 @@ _AHI_AllocAudioA( struct TagItem* tags,
   struct Library *AHIsubBase;
   struct AHI_AudioDatabase *audiodb;
   struct TagItem *dbtags;
+#ifdef __AMIGAOS4__
+  struct AHIsubIFace* IAHIsub;
+#endif
 
   if(AHIBase->ahib_DebugLevel >= AHI_DEBUG_LOW)
   {
@@ -492,14 +496,19 @@ _AHI_AllocAudioA( struct TagItem* tags,
   AHIsubBase = OpenLibrary(audioctrl->ahiac_DriverName,DriverVersion);
 //KPrintF("Opened AHIsubBase()\n");
 
+#ifdef __AMIGAOS4__
+  audioctrl->ahiac_IAHIsub = NULL;
+#endif
+
   if(!AHIsubBase)
     goto error;
 
 #ifdef __AMIGAOS4__
-  if ((IAHIsub = (struct AHIsubIFace *) GetInterface((struct Library *) AHIsubBase, "main", 1, NULL)) == NULL)
+  if ((audioctrl->ahiac_IAHIsub = (struct AHIsubIFace *) GetInterface((struct Library *) AHIsubBase, "main", 1, NULL)) == NULL)
   {    
        goto error;
   }
+  IAHIsub = audioctrl->ahiac_IAHIsub;
 #endif
 
   // Never allow drivers that are newer than ahi.device.
@@ -536,6 +545,10 @@ _AHI_AllocAudioA( struct TagItem* tags,
   if(!(audioctrl->ahiac_SubAllocRC & AHISF_KNOWSTEREO))
     audioctrl->ac.ahiac_Flags &= ~AHIACF_STEREO;
 
+// Multichannel 7.1
+  if(!(audioctrl->ahiac_SubAllocRC & AHISF_KNOWMULTICHANNEL))
+    audioctrl->ac.ahiac_Flags &= ~AHIACF_MULTICHANNEL;
+  
 // HiFi
 
   if(!(audioctrl->ahiac_SubAllocRC & AHISF_KNOWHIFI))
@@ -547,7 +560,7 @@ _AHI_AllocAudioA( struct TagItem* tags,
 
   if(!(audioctrl->ac.ahiac_Flags & AHIACF_NOMIXING))
   {
-    switch(audioctrl->ac.ahiac_Flags & (AHIACF_STEREO | AHIACF_HIFI))
+    switch(audioctrl->ac.ahiac_Flags & (AHIACF_STEREO | AHIACF_HIFI | AHIACF_MULTICHANNEL))
     {
       case 0:
         audioctrl->ac.ahiac_BuffType=AHIST_M16S;
@@ -562,6 +575,10 @@ _AHI_AllocAudioA( struct TagItem* tags,
       case (AHIACF_STEREO | AHIACF_HIFI):
         audioctrl->ac.ahiac_Flags |= AHIACF_CLIPPING;
         audioctrl->ac.ahiac_BuffType=AHIST_S32S;
+        break;
+      case (AHIACF_STEREO | AHIACF_HIFI | AHIACF_MULTICHANNEL):
+        audioctrl->ac.ahiac_Flags |= AHIACF_CLIPPING;
+        audioctrl->ac.ahiac_BuffType=AHIST_L7_1;
         break;
       default:
         Alert(AT_Recovery|AG_BadParm);
@@ -720,6 +737,10 @@ _AHI_FreeAudio( struct AHIPrivAudioCtrl* audioctrl,
   {
     if((AHIsubBase=audioctrl->ahiac_SubLib))
     {
+#ifdef __AMIGAOS4__
+      struct AHIsubIFace* IAHIsub = audioctrl->ahiac_IAHIsub;
+#endif
+
       if(!(audioctrl->ahiac_SubAllocRC & AHISF_ERROR))
       {
 //KPrintF("Called AHIsub_Stop(play|record)\n");
@@ -930,6 +951,9 @@ _AHI_ControlAudioA( struct AHIPrivAudioCtrl* audioctrl,
   UBYTE update=FALSE;
   struct TagItem *tag,*tstate=tags;
   struct Library *AHIsubBase=audioctrl->ahiac_SubLib;
+#ifdef __AMIGAOS4__
+  struct AHIsubIFace* IAHIsub = audioctrl->ahiac_IAHIsub;
+#endif
 
   if(AHIBase->ahib_DebugLevel >= AHI_DEBUG_LOW)
   {
