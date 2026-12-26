@@ -599,14 +599,14 @@ _AddLofiBytesMono:
 	tst.l	a5
 	bgt.b	5f
 	beq.b	6f
-	tst.l	d7
+	tst.l	a3
 	bge.b	7f
 	bra.b	6f
 5:	/* .lastpoint_gtZ */
-	tst.l	d7
+	tst.l	a3
 	ble.b	7f
 6:	/* .lastpoint_checkedZ */
-	move.l	d7,a5				/* update lastsample */
+	move.l	a3,a5				/* update lastsample */
 
 	tst.l	a6
 	bgt.b	5f
