@@ -1130,6 +1130,7 @@ DoMasterVolume( void *buffer,
   int   cnt;
   LONG  vol;
   LONG  sample;
+  LONG  limit;
 
   cnt = audioctrl->ac.ahiac_BuffSamples;
 
@@ -1160,12 +1161,21 @@ DoMasterVolume( void *buffer,
     LONG *dst = buffer;
 
     vol = audioctrl->ahiac_SetMasterVolume >> 8;
+    limit = vol > 0 ? 0x7fffffff / vol : 0x7fffffff;
 
     while(cnt > 0)
     {
       cnt--;
     
-      sample = (*dst >> 12) * vol;
+      // Above limit (volumes above 16 only) it would overflow, not clip
+      sample = (*dst >> 12);
+
+      if(sample > limit)
+        sample = limit;
+      else if(sample < -limit)
+        sample = -limit;
+
+      sample *= vol;
 
       if(sample > (LONG) 0x07ffffff)
         sample = 0x07ffffff;
@@ -1180,12 +1190,21 @@ DoMasterVolume( void *buffer,
     WORD *dst = buffer;
 
     vol = audioctrl->ahiac_SetMasterVolume >> 4;
+    limit = vol > 0 ? 0x7fffffff / vol : 0x7fffffff;
 
     while(cnt > 0)
     {
       cnt--;
     
-      sample = *dst * vol;
+      // Above limit (volumes above 16 only) it would overflow, not clip
+      sample = *dst;
+
+      if(sample > limit)
+        sample = limit;
+      else if(sample < -limit)
+        sample = -limit;
+
+      sample *= vol;
 
       if(sample > (LONG) 0x07ffffff)
         sample = 0x07ffffff;
