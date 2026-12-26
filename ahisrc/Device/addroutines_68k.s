@@ -209,6 +209,26 @@ AddSilenceStereoB:
 	moveq	#0,d0
 	rts
 
+/* The routines above step 4 bytes per sample, for the 32 bit HiFi buffers. A 16
+   bit buffer needs half of that. */
+
+	.macro	lofisilence	name
+AddLofi\name:
+	move.l	a1,-(sp)
+	bsr	Add\name
+	move.l	a1,d1
+	sub.l	(sp),d1
+	lsr.l	#1,d1
+	move.l	(sp)+,a1
+	add.l	d1,a1
+	rts
+	.endm
+
+	lofisilence	SilenceMono
+	lofisilence	SilenceStereo
+	lofisilence	SilenceMonoB
+	lofisilence	SilenceStereoB
+
 	.macro	prelude
 
 	movem.l	d2-d7/a2-a6,-(sp)
@@ -353,7 +373,7 @@ _AddLofiByteMono:
 	bne.b	1f
 	tst.l	d1
 	bne.b	2f
-	bsr	AddSilenceMono
+	bsr	AddLofiSilenceMono
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -581,7 +601,7 @@ _AddLofiBytesMono:
 	bne.b	2f
 	tst.l	d2
 	bne.b	2f
-	bsr	AddSilenceMono
+	bsr	AddLofiSilenceMono
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -794,7 +814,7 @@ _AddLofiByteStereo:
 	bne.b	2f
 	tst.l	d2
 	bne.b	2f
-	bsr	AddSilenceStereo
+	bsr	AddLofiSilenceStereo
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -1033,7 +1053,7 @@ _AddLofiBytesStereo:
 	bne.b	2f
 	tst.l	d2
 	bne.b	2f
-	bsr	AddSilenceStereo
+	bsr	AddLofiSilenceStereo
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -1227,7 +1247,7 @@ _AddLofiWordMono:
 	bne.b	1f
 	tst.l	d1
 	bne.b	2f
-	bsr	AddSilenceMono
+	bsr	AddLofiSilenceMono
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -1441,7 +1461,7 @@ _AddLofiWordsMono:
 	bne.b	2f
 	tst.l	d2
 	bne.b	2f
-	bsr	AddSilenceMono
+	bsr	AddLofiSilenceMono
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -1641,7 +1661,7 @@ _AddLofiWordStereo:
 	bne.b	2f
 	tst.l	d2
 	bne.b	2f
-	bsr	AddSilenceStereo
+	bsr	AddLofiSilenceStereo
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -1863,7 +1883,7 @@ _AddLofiWordsStereo:
 	bne.b	2f
 	tst.l	d2
 	bne.b	2f
-	bsr	AddSilenceStereo
+	bsr	AddLofiSilenceStereo
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -2065,7 +2085,7 @@ _AddLofiByteMonoB:
 	bne.b	1f
 	tst.l	d1
 	bne.b	2f
-	bsr	AddSilenceMonoB
+	bsr	AddLofiSilenceMonoB
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -2293,7 +2313,7 @@ _AddLofiBytesMonoB:
 	bne.b	1f
 	tst.l	d1
 	bne.b	2f
-	bsr	AddSilenceMonoB
+	bsr	AddLofiSilenceMonoB
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -2510,7 +2530,7 @@ _AddLofiByteStereoB:
 	bne.b	2f
 	tst.l	d2
 	bne.b	2f
-	bsr	AddSilenceStereoB
+	bsr	AddLofiSilenceStereoB
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -2750,7 +2770,7 @@ _AddLofiBytesStereoB:
 	bne.b	2f
 	tst.l	d2
 	bne.b	2f
-	bsr	AddSilenceStereoB
+	bsr	AddLofiSilenceStereoB
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -2948,7 +2968,7 @@ _AddLofiWordMonoB:
 	bne.b	1f
 	tst.l	d1
 	bne.b	2f
-	bsr	AddSilenceMonoB
+	bsr	AddLofiSilenceMonoB
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -3166,7 +3186,7 @@ _AddLofiWordsMonoB:
 	bne.b	2f
 	tst.l	d2
 	bne.b	2f
-	bsr	AddSilenceMonoB
+	bsr	AddLofiSilenceMonoB
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -3370,7 +3390,7 @@ _AddLofiWordStereoB:
 	bne.b	2f
 	tst.l	d2
 	bne.b	2f
-	bsr	AddSilenceStereoB
+	bsr	AddLofiSilenceStereoB
 	bra	7f
 
 0:	/* .next_sampleZ */
@@ -3596,7 +3616,7 @@ _AddLofiWordsStereoB:
 	bne.b	2f
 	tst.l	d2
 	bne.b	2f
-	bsr	AddSilenceStereoB
+	bsr	AddLofiSilenceStereoB
 	bra	7f
 
 0:	/* .next_sampleZ */
