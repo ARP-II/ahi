@@ -3206,7 +3206,7 @@ _AddLofiWordsMonoB:
 	swap.w	d7
 	add.w	d7,(a1)
 	move.l	a4,d7
-	muls.w	d2,d7
+	muls.l	d2,d7
 	swap.w	d7
 	add.w	d7,(a1)+
 
@@ -3223,7 +3223,7 @@ _AddLofiWordsMonoB:
 	move.w	(2,a0,d3.l*4),a4		/* sign extend */
 
 	move.l	a3,d7
-	muls.w	d1,d7
+	muls.l	d1,d7
 	swap.w	d7
 	add.w	d7,(a1)
 	move.l	a4,d7
