@@ -66,6 +66,23 @@
 
 typedef LONG (ADDFUNC)(ADDARGS);
 
+/* The difference between two 32 bit samples needs 33 bits.  Measuring from
+   the nearer sample keeps the product within 64 bits. */
+
+static inline LONG
+InterpolateLong( LONG start, LONG end, Fixed64 fraction )
+{
+  Fixed64 delta = (Fixed64) end - start;
+
+  if( fraction >= 0x80000000LL )
+  {
+    start     = end;
+    fraction -= 0x100000000LL;
+  }
+
+  return (LONG) ( start + ( ( delta * fraction ) >> 32 ) );
+}
+
 LONG AddByteMono( ADDARGS );
 LONG AddByteStereo( ADDARGS );
 LONG AddBytesMono( ADDARGS );
