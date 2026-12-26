@@ -74,7 +74,6 @@ struct NSDeviceQueryResult
 
 #define AHI_PRI         50      /* Priority for the device process */
 
-#define PLAYERFREQ      100     /* How often the PlayerFunc is called */
 
 #define AHICMD_END      CMD_NONSTD
 
