@@ -182,21 +182,14 @@ _AHI_SetVol ( UWORD                    channel,
     /* Enable anti-click routine */
     cd->cd_AntiClickCount = audioctrl->ac.ahiac_AntiClickSamples;
 
+    cd->cd_VolDelayed = TRUE;
+
     if( ( flags & AHISF_NODELAY ) || 
           ( cd->cd_AntiClickCount == 0 ) ||
            !cd->cd_FreqOK || !cd->cd_SoundOK )
     {
-      cd->cd_VolumeLeft  = cd->cd_DelayedVolumeLeft;
-      cd->cd_VolumeRight = cd->cd_DelayedVolumeRight;
-      cd->cd_ScaleLeft   = cd->cd_DelayedScaleLeft;
-      cd->cd_ScaleRight  = cd->cd_DelayedScaleRight;
-      cd->cd_AddRoutine  = cd->cd_DelayedAddRoutine;
-
       cd->cd_AntiClickCount = 0;
-    }
-    else
-    {
-      cd->cd_VolDelayed = TRUE;
+      StartDelayed( cd, audioctrl );
     }
   }
 
@@ -320,7 +313,7 @@ _AHI_SetFreq ( UWORD                    channel,
     cd->cd_DelayedAdd     = cd->cd_NextAdd;
     cd->cd_DelayedFreqOK  = cd->cd_NextFreqOK;
 
-    // cd->cd_Samples is also calculated when it actually happens¹...
+    // cd->cd_Samples is also calculated when it actually happens...
 
     cd->cd_DelayedSamples = CalcSamples( cd->cd_DelayedAdd,
                                          cd->cd_DelayedType,
@@ -330,26 +323,14 @@ _AHI_SetFreq ( UWORD                    channel,
     /* Enable anti-click routine */
     cd->cd_AntiClickCount = audioctrl->ac.ahiac_AntiClickSamples;
 
+    cd->cd_FreqDelayed = TRUE;
+
     if( ( flags & AHISF_NODELAY ) || 
         ( cd->cd_AntiClickCount == 0 ) ||
         !cd->cd_FreqOK || !cd->cd_SoundOK )
     {
-      cd->cd_Add     = cd->cd_DelayedAdd;
-      cd->cd_FreqOK  = cd->cd_DelayedFreqOK;
-
-      // ¹) Unless we're not using any delay, in which case it's recalculated
-      //    here instead.
-
-      cd->cd_Samples = CalcSamples( cd->cd_Add,
-                                    cd->cd_Type,
-                                    cd->cd_LastOffset,
-                                    cd->cd_Offset );
-
       cd->cd_AntiClickCount = 0;
-    }
-    else
-    {
-      cd->cd_FreqDelayed = TRUE;
+      StartDelayed( cd, audioctrl );
     }
   }
 
@@ -461,6 +442,7 @@ _AHI_SetSound ( UWORD                    channel,
     {
       cd->cd_EOS          = TRUE;  /* Signal End-Of-Sample */
       cd->cd_SoundOK      = FALSE;
+      cd->cd_SoundDelayed = FALSE; /* Nor the one that was waiting */
     }
   }
   else if(sd->sd_Type != AHIST_NOTYPE) /* This is a user error, shouldn't happen! */
@@ -527,28 +509,14 @@ _AHI_SetSound ( UWORD                    channel,
       /* Enable anti-click routine */
       cd->cd_AntiClickCount = audioctrl->ac.ahiac_AntiClickSamples;
 
+      cd->cd_SoundDelayed = TRUE;
+
       if( ( flags & AHISF_NODELAY ) || 
           ( cd->cd_AntiClickCount == 0 ) ||
            !cd->cd_FreqOK || !cd->cd_SoundOK )
       {
-        cd->cd_StartPointL   = 0;
-        cd->cd_StartPointR   = 0;
-
-        cd->cd_Offset        = cd->cd_DelayedOffset;
-        cd->cd_FirstOffsetI  = cd->cd_DelayedFirstOffsetI;
-        cd->cd_LastOffset    = cd->cd_DelayedLastOffset;
-        cd->cd_DataStart     = cd->cd_DelayedDataStart;
-        cd->cd_Type          = cd->cd_DelayedType;
-        cd->cd_SoundOK       = cd->cd_DelayedSoundOK;
-        cd->cd_ScaleLeft     = cd->cd_DelayedScaleLeft;
-        cd->cd_ScaleRight    = cd->cd_DelayedScaleRight;
-        cd->cd_AddRoutine    = cd->cd_DelayedAddRoutine;
-        cd->cd_Samples       = cd->cd_DelayedSamples;
         cd->cd_AntiClickCount = 0;
-      }
-      else
-      {
-        cd->cd_SoundDelayed = TRUE;
+        StartDelayed( cd, audioctrl );
       }
 
       cd->cd_EOS = TRUE;  /* Signal End-Of-Sample */
