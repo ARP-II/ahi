@@ -585,19 +585,23 @@ ReadConfig ( struct AHIDevUnit *iounit,
   {
     /* Internal defaults for device unit */
     iounit->AudioMode       = AHI_INVALID_ID;   // See at the end of the function!
-    iounit->Frequency       = 10000;
+    iounit->Frequency       = 44100;
     iounit->Channels        = 4;
     iounit->MonitorVolume   = ~0;
-    iounit->InputGain       = ~0;
-    iounit->OutputVolume    = ~0;
-    iounit->Input           = ~0;
-    iounit->Output          = ~0;
+    iounit->InputGain       = 0x10000;
+    iounit->OutputVolume    = 0x10000;
+    iounit->Input           = 0;
+    iounit->Output          = 0;
+
+    // Also when the settings have no global part. It was 0 then: SAFE, which
+    // plays everything at 1/channels
+    AHIBase->ahib_ScaleMode = AHI_SCALE_FIXED_0_DB;
   }
   else
   {
     /* Internal defaults for low-level mode */
     AHIBase->ahib_AudioMode       = AHI_INVALID_ID;
-    AHIBase->ahib_Frequency       = 10000;
+    AHIBase->ahib_Frequency       = 44100;
     AHIBase->ahib_MonitorVolume   = 0x00000;
     AHIBase->ahib_InputGain       = 0x10000;
     AHIBase->ahib_OutputVolume    = 0x10000;
