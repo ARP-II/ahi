@@ -5,21 +5,19 @@
 	include	lvo/exec_lib.i
 	include	devices/ahi.i
 	include	libraries/ahi_sub.i
-	include	libraries/toccata.i
-	include	lvo/toccata_lib.i
 	include	utility/hooks.i
 	include	toccata.i
 	include	macros.i
 
-	XDEF	_intAHIsub_Disable
-	XDEF	_intAHIsub_Enable
-	XDEF	_intAHIsub_Update
-	XDEF	_intAHIsub_SetVol
-	XDEF	_intAHIsub_SetFreq
-	XDEF	_intAHIsub_SetSound
-	XDEF	_intAHIsub_SetEffect
-	XDEF	_intAHIsub_LoadSound
-	XDEF	_intAHIsub_UnloadSound
+	XDEF	__AHIsub_Disable
+	XDEF	__AHIsub_Enable
+	XDEF	__AHIsub_Update
+	XDEF	__AHIsub_SetVol
+	XDEF	__AHIsub_SetFreq
+	XDEF	__AHIsub_SetSound
+	XDEF	__AHIsub_SetEffect
+	XDEF	__AHIsub_LoadSound
+	XDEF	__AHIsub_UnloadSound
 
 	XDEF	_SlaveProcessEntry
 
@@ -33,13 +31,12 @@
 	XDEF	_MixFunc
 
 	XREF	_SlaveProcess
-	XREF	_NoTask
 
 *******************************************************************************
 
 ;in:
 * a2	struct AHI_AudioCtrl
-_intAHIsub_Disable:
+__AHIsub_Disable:
 	push	a6
 	move.l	4.w,a6
 	call	Disable
@@ -48,7 +45,7 @@ _intAHIsub_Disable:
 
 ;in:
 * a2	struct AHI_AudioCtrl
-_intAHIsub_Enable:
+__AHIsub_Enable:
 	push	a6
 	move.l	4.w,a6
 	call	Enable
@@ -58,14 +55,16 @@ _intAHIsub_Enable:
 
 * Unused functions
 
-_intAHIsub_SetVol:
-_intAHIsub_SetFreq:
-_intAHIsub_SetSound:
-_intAHIsub_SetEffect:
-_intAHIsub_LoadSound:
-_intAHIsub_UnloadSound:
+__AHIsub_SetVol:
+__AHIsub_SetFreq:
+__AHIsub_SetSound:
+__AHIsub_SetEffect:
+__AHIsub_LoadSound:
+__AHIsub_UnloadSound:
 	moveq	#AHIS_UNKNOWN,d0
-_intAHIsub_Update:
+	rts
+__AHIsub_Update:
+	moveq	#0,d0
 	rts
 
 

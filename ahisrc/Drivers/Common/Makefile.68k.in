@@ -9,6 +9,7 @@
 @SET_MAKE@
 
 top_srcdir	= @top_srcdir@
+common_srcdir	= ${top_srcdir}/Drivers/Common
 PREFIX		= @prefix@
 
 host		= @host@
@@ -17,13 +18,20 @@ ifneq ($(host),m68k-unknown-amigaos)
 $(error Configure for m68k-amigaos to build this driver)
 endif
 
+CC		= @CC@
 VASM		= vasmm68k_mot
 SFDC		= @SFDC@
 
 AHI_ASM		= ${top_srcdir}/Include/Asm
 NDK_ASM_INCLUDE	?= $(error Set NDK_ASM_INCLUDE to the NDK assembly headers)
 
+CPPFLAGS	= @CPPFLAGS@ -I${srcdir} -I${common_srcdir} \
+		  -DDRIVER="\"${DRIVER}\""
+CFLAGS		= -noixemul -msoft-float -O2 -fomit-frame-pointer -Wall
+LDFLAGS		= -noixemul -nostartfiles -s
 VASMFLAGS	= -quiet -phxass -I${srcdir} -I${AHI_ASM} -I${NDK_ASM_INCLUDE}
+GATEFLAGS	= --target=m68k-amigaos --gateprefix=gw --libprefix=_ \
+		  --libarg=last --addvectors=library
 
 INSTALL		= @INSTALL@
 INSTALL_PROGRAM	= @INSTALL_PROGRAM@
@@ -35,6 +43,15 @@ INSTALL_DATA	= @INSTALL_DATA@
 
 AHI_SFD		= $(top_srcdir)/Include/SFD/ahi_sub_lib.sfd
 ASM_HEADERS	= $(AHI_ASM)/devices/ahi.i $(AHI_ASM)/libraries/ahi_sub.i
+
+ifdef C_DRIVER
+DRIVER		= $(C_DRIVER).audio
+DRIVERS		= $(DRIVER) $(DRIVER).000
+
+DRIVER_OBJECTS	= library.o gatestubs.o asmfuncs.o
+CLEANFILES	= $(DRIVER_OBJECTS) $(C_DRIVER).o $(C_DRIVER).000.o \
+		  gatestubs.c gatestubs.h
+endif
 
 
 #
@@ -71,3 +88,46 @@ $(MODEFILE):	$(srcdir)/prefsfile.a $(ASM_HEADERS)
 lvo/ahi_sub_lib.i: $(AHI_SFD)
 	mkdir -p lvo
 	$(SFDC) --mode=lvo --target=m68k-amigaos $< -o $@
+
+ifdef C_DRIVER
+
+# The startup code and interrupt routines are shared by both CPU variants.
+
+$(DRIVER):	$(DRIVER_OBJECTS) $(C_DRIVER).o
+	$(CC) -m68030 $(LDFLAGS) -o $@ $(filter %.o,$^)
+
+$(DRIVER).000:	$(DRIVER_OBJECTS) $(C_DRIVER).000.o
+	$(CC) -m68000 $(LDFLAGS) -o $@ $(filter %.o,$^)
+
+../../Include/gcc-include-comp.stamp: $(AHI_SFD) \
+		$(top_srcdir)/Include/SFD/ahi_lib.sfd
+	$(MAKE) -C ../../Include gcc-include
+
+gatestubs.c:	$(AHI_SFD)
+	$(SFDC) --mode=gatestubs $(GATEFLAGS) $< -o $@
+
+gatestubs.h:	$(AHI_SFD)
+	$(SFDC) --mode=gateproto $(GATEFLAGS) $< -o $@
+
+gatestubs.o:	gatestubs.c ../../Include/gcc-include-comp.stamp
+	$(CC) $(CPPFLAGS) $(CFLAGS) -m68000 -D__CLIB_TYPES__ -c $< -o $@
+
+library.o:	$(common_srcdir)/library.c $(common_srcdir)/library.h \
+		$(common_srcdir)/DriverBase.h $(srcdir)/DriverData.h \
+		$(srcdir)/version.h gatestubs.h ../../Include/gcc-include-comp.stamp
+	$(CC) $(CPPFLAGS) $(CFLAGS) -m68000 -c $< -o $@
+
+$(C_DRIVER).o:		CPU = 68030
+$(C_DRIVER).000.o:	CPU = 68000
+
+$(C_DRIVER).o $(C_DRIVER).000.o: $(srcdir)/$(C_DRIVER).c $(srcdir)/DriverData.h \
+		$(common_srcdir)/library.h $(common_srcdir)/DriverBase.h \
+		../../Include/gcc-include-comp.stamp
+	$(CC) $(CPPFLAGS) $(CFLAGS) -m$(CPU) -c $< -o $@
+
+asmfuncs.o:	$(srcdir)/asmfuncs.a $(srcdir)/$(C_DRIVER).i \
+		$(srcdir)/../Paula/macros.i $(ASM_HEADERS)
+	$(VASM) $(VASMFLAGS) -I$(srcdir)/../Paula -DEXEC_MACROS_I=1 \
+	        -m68000 -Faout -o $@ $<
+
+endif

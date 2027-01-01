@@ -1,4 +1,12 @@
 
+#ifndef AHI_Drivers_Toccata_DriverData_h
+#define AHI_Drivers_Toccata_DriverData_h
+
+#include <devices/ahi.h>
+#include "DriverBase.h"
+
+#define DRIVERBASE_SIZEOF sizeof(struct DriverBase)
+
 /* Flags */
 
 #define TF_ISPLAYING	(1<<0)
@@ -10,7 +18,7 @@ struct toccata {
 	UBYTE			 t_Input;
 	UWORD			 t_DisableCount;
 	struct Task		*t_MasterTask;
-	struct Library		*t_AHIsubBase;
+	struct DriverBase	*t_AHIsubBase;
 	struct Interrupt	*t_PlaySoftInt;
 	struct Interrupt	*t_MixSoftInt;
 	struct Process		*t_SlaveProcess;
@@ -34,3 +42,5 @@ struct toccata {
 	BYTE			 t_RecordSignal;
 	BYTE			 t_MixSignal;
 };
+
+#endif

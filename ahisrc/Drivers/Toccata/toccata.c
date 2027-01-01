@@ -13,34 +13,22 @@
 #include <proto/intuition.h>
 #include <proto/utility.h>
 #include <proto/ahi_sub.h>
-#include <clib/toccata_protos.h>
-#include <pragmas/toccata_pragmas.h>
+#include <inline/toccata.h>
+#include <clib/alib_protos.h>
+#include <clib/macros.h>
 
-#include <math.h>
-
-#include "toccata.h"
-
-extern void KPrintF(char *fmt,...);
+#include "library.h"
 
 #define dd ((struct toccata *) AudioCtrl->ahiac_DriverData)
 
-//#define PLAYBUFFERSIZE 512        // Size in bytes
-//#define RECBUFFERSIZE  512*32     // in bytes
+extern void SlaveProcessEntry(void);
+extern void RecordFunc(void);
+extern void PlayFuncMono(void);
+extern void PlayFuncStereo(void);
+extern void PlayFuncMono32(void);
+extern void PlayFuncStereo32(void);
+extern void MixFunc(void);
 
-extern char __far _LibID[];
-extern char __far _LibName[];
-
-extern void __asm SlaveProcessEntry(void);
-extern void __asm CallPlayFunc(void);
-extern void __asm RecordFunc(void);
-extern void __asm PlayFuncMono(void);
-extern void __asm PlayFuncStereo(void);
-extern void __asm PlayFuncMono32(void);
-extern void __asm PlayFuncStereo32(void);
-extern void __asm MixFunc(void);
-
-struct Library        *UtilityBase = NULL;
-struct Library        *AHIsubBase  = NULL;
 struct ToccataBase    *ToccataBase = NULL;
 struct DosLibrary     *DOSBase     = NULL;
 
@@ -57,11 +45,9 @@ LONG fixed2posdbvalue( LONG volume);
 BOOL StartPlaying(struct AHIAudioCtrlDrv *AudioCtrl, struct Process *me);
 BOOL StartRecording(struct AHIAudioCtrlDrv *AudioCtrl, struct Process *me);
 
-typedef BOOL __asm 
-PreTimer_proto(register __a2 struct AHIAudioCtrlDrv* actrl);
+typedef BOOL PreTimer_proto(struct AHIAudioCtrlDrv* actrl __asm("a2"));
 
-typedef void __asm 
-PostTimer_proto(register __a2 struct AHIAudioCtrlDrv* actrl);
+typedef void PostTimer_proto(struct AHIAudioCtrlDrv* actrl __asm("a2"));
 
 const static STRPTR Inputs[] =
 {
@@ -91,22 +77,14 @@ const static ULONG micgainmap[] =
 };
 
 
-int  __saveds __asm __UserLibInit (register __a6 struct Library *libbase)
+BOOL DriverInit(struct DriverBase *AHIsubBase)
 {
   char prefs[10]="0";
-
-  AHIsubBase = libbase;
 
   if(!(DOSBase = (struct DosLibrary *)OpenLibrary("dos.library",37)))
   {
     Alert(AN_Unknown|AG_OpenLib|AO_DOSLib);
-    return 1;
-  }
-
-  if(!(UtilityBase = OpenLibrary("utility.library",37)))
-  {
-    Alert(AN_Unknown|AG_OpenLib|AO_UtilityLib);
-    return 1;
+    return FALSE;
   }
 
 /*
@@ -124,19 +102,7 @@ int  __saveds __asm __UserLibInit (register __a6 struct Library *libbase)
 
   if(ToccataBase == NULL)
   {
-    struct IntuitionBase *IntuitionBase = (struct IntuitionBase *)
-        OpenLibrary("intuition.library", 37);
-    struct EasyStruct req = { sizeof (struct EasyStruct),
-        0, _LibName, "Cannot open 'toccata.library' v12", "OK"};
-
-    if(IntuitionBase) {
-      	EasyRequest( NULL, &req, NULL, NULL );
-      	CloseLibrary((struct Library *) IntuitionBase);
-    }
-    else
-    {
-      Alert(AN_Unknown|AG_OpenLib|AO_Unknown);
-    }
+    Req("Cannot open 'toccata.library' v12");
     // NOTE! Don't fail if Toccata.library couldn't be opened!
   }
 
@@ -166,8 +132,8 @@ int  __saveds __asm __UserLibInit (register __a6 struct Library *libbase)
   {
     if(StrToLong(prefs, &IrqSize) != -1)
     {
-      IrqSize = max(IrqSize, 32);
-      IrqSize = min(IrqSize, 512);
+      IrqSize = MAX(IrqSize, 32);
+      IrqSize = MIN(IrqSize, 512);
       switch(IrqSize) {
         case 32:
         case 64:
@@ -186,8 +152,8 @@ int  __saveds __asm __UserLibInit (register __a6 struct Library *libbase)
   {
     if(StrToLong(prefs, &PLAYBUFFERSIZE) != -1)
     {
-      PLAYBUFFERSIZE = max(PLAYBUFFERSIZE, 512);
-      PLAYBUFFERSIZE = min(PLAYBUFFERSIZE, 512*32);
+      PLAYBUFFERSIZE = MAX(PLAYBUFFERSIZE, 512);
+      PLAYBUFFERSIZE = MIN(PLAYBUFFERSIZE, 512*32);
       PLAYBUFFERSIZE = PLAYBUFFERSIZE & 0xfffffe00;
     }
   }
@@ -196,25 +162,25 @@ int  __saveds __asm __UserLibInit (register __a6 struct Library *libbase)
   {
     if(StrToLong(prefs, &RECBUFFERSIZE) != -1)
     {
-      RECBUFFERSIZE = max(RECBUFFERSIZE, 512);
-      RECBUFFERSIZE = min(RECBUFFERSIZE, 512*32);
+      RECBUFFERSIZE = MAX(RECBUFFERSIZE, 512);
+      RECBUFFERSIZE = MIN(RECBUFFERSIZE, 512*32);
       RECBUFFERSIZE = RECBUFFERSIZE & 0xfffffe00;
     }
   }
 
-  return 0;
+  return TRUE;
 }
 
-void __saveds __asm __UserLibCleanup (register __a6 struct Library *libbase)
+void DriverCleanup(struct DriverBase *AHIsubBase)
 {
   if(DOSBase)       { CloseLibrary((struct Library *)DOSBase); DOSBase = NULL; }
-  if(UtilityBase)   { CloseLibrary(UtilityBase); UtilityBase = NULL; }
   if(ToccataBase)   { CloseLibrary((struct Library *)ToccataBase); ToccataBase = NULL; }
 }
 
-ULONG __asm __saveds intAHIsub_AllocAudio(
-    register __a1 struct TagItem *tagList,
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl )
+ULONG _AHIsub_AllocAudio(
+    struct TagItem *tagList,
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
   if((ToccataBase == NULL) ||
      (ToccataBase->tb_HardInfo == NULL))
@@ -233,7 +199,7 @@ ULONG __asm __saveds intAHIsub_AllocAudio(
   In_Use = TRUE;
   Permit();
 
-  if(AudioCtrl->ahiac_DriverData = AllocVec(sizeof(struct toccata),MEMF_PUBLIC|MEMF_ANY|MEMF_CLEAR))
+  if((AudioCtrl->ahiac_DriverData = AllocVec(sizeof(struct toccata),MEMF_PUBLIC|MEMF_ANY|MEMF_CLEAR)))
   {
     dd->t_AHIsubBase    = AHIsubBase;
     dd->t_NoTask        = NoTask;
@@ -249,11 +215,11 @@ ULONG __asm __saveds intAHIsub_AllocAudio(
       AudioCtrl->ahiac_MixFreq = T_FindFrequency(AudioCtrl->ahiac_MixFreq);
 
       Forbid();
-      if(dd->t_SlaveProcess = CreateNewProcTags(
+      if((dd->t_SlaveProcess = CreateNewProcTags(
           NP_Entry,&SlaveProcessEntry,
-          NP_Name,_LibName,
+          NP_Name,(STRPTR) LibName,
           NP_Priority,127,
-          TAG_DONE))
+          TAG_DONE)))
       {
         dd->t_SlaveProcess->pr_Task.tc_UserData = AudioCtrl;
       }
@@ -277,8 +243,9 @@ ULONG __asm __saveds intAHIsub_AllocAudio(
   return AHISF_ERROR;
 }
 
-void __asm __saveds intAHIsub_FreeAudio(
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl )
+void _AHIsub_FreeAudio(
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
   if(AudioCtrl->ahiac_DriverData)
   {
@@ -304,9 +271,10 @@ void __asm __saveds intAHIsub_FreeAudio(
 
 
 
-ULONG __asm __saveds intAHIsub_Start(
-    register __d0 ULONG Flags,
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl )
+ULONG _AHIsub_Start(
+    ULONG Flags,
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
 
   AHIsub_Stop(AHISF_PLAY|AHISF_RECORD,AudioCtrl);       // Only half duplex!
@@ -364,12 +332,12 @@ ULONG __asm __saveds intAHIsub_Start(
       return AHIE_NOMEM;
 
     dd->t_PlaySoftInt->is_Node.ln_Type = NT_INTERRUPT;
-    dd->t_PlaySoftInt->is_Node.ln_Name = _LibName;
+    dd->t_PlaySoftInt->is_Node.ln_Name = (STRPTR) LibName;
     dd->t_PlaySoftInt->is_Data = AudioCtrl;
 
     dd->t_MixSoftInt->is_Code = (void (* )())MixFunc;
     dd->t_MixSoftInt->is_Node.ln_Type = NT_INTERRUPT;
-    dd->t_MixSoftInt->is_Node.ln_Name = _LibName;
+    dd->t_MixSoftInt->is_Node.ln_Name = (STRPTR) LibName;
     dd->t_MixSoftInt->is_Data = AudioCtrl;
 
     Signal((struct Task *)dd->t_SlaveProcess,1L<<dd->t_PlaySignal);
@@ -391,17 +359,10 @@ ULONG __asm __saveds intAHIsub_Start(
   return AHIE_OK;
 }
 
-/*
-void __asm __saveds __interrupt intAHIsub_Update(
-    register __d0 ULONG Flags,
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl )
-{
-}
-*/
-
-void __asm __saveds intAHIsub_Stop(
-    register __d0 ULONG Flags,
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl )
+ULONG _AHIsub_Stop(
+    ULONG Flags,
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
   if(Flags & AHISF_PLAY)
   {
@@ -431,16 +392,18 @@ void __asm __saveds intAHIsub_Stop(
     FreeVec(dd->t_RecBuffer);
     dd->t_RecBuffer = NULL;
   }
+  return AHIE_OK;
 }
 
 
 
-LONG __asm __saveds intAHIsub_GetAttr(
-    register __d0 ULONG Attribute,
-    register __d1 LONG Argument,
-    register __d2 LONG Default,
-    register __a1 struct TagItem *tagList,
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl)
+LONG _AHIsub_GetAttr(
+    ULONG Attribute,
+    LONG Argument,
+    LONG Default,
+    struct TagItem *tagList,
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
   if(ToccataBase == NULL)
   {
@@ -455,7 +418,7 @@ LONG __asm __saveds intAHIsub_GetAttr(
     {
       ULONG freq = NULL;
       LONG  freqs = 0;
-      while(freq = T_NextFrequency(freq))
+      while((freq = T_NextFrequency(freq)))
         freqs++;
       return freqs;
     }
@@ -480,7 +443,7 @@ LONG __asm __saveds intAHIsub_GetAttr(
     case AHIDB_Copyright:
       return (LONG) "Public Domain";
     case AHIDB_Version:
-      return (LONG) _LibID;
+      return (LONG) LibIDString;
     case AHIDB_Annotation:
       return (LONG) "Based on code by Pauli Porkka, Peter Kunath and Frank Riffel.";
     case AHIDB_Record:
@@ -561,10 +524,11 @@ LONG fixed2posdbvalue( LONG volume)
   return(i);
 }
 
-LONG __asm __saveds __interrupt intAHIsub_HardwareControl(
-    register __d0 ULONG attribute,
-    register __d1 LONG argument,
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl )
+LONG _AHIsub_HardwareControl(
+    ULONG attribute,
+    LONG argument,
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
   LONG rc = TRUE;
 
@@ -632,8 +596,9 @@ LONG __asm __saveds __interrupt intAHIsub_HardwareControl(
   return rc;
 }
 
-// SlaveProcessEntry() sets up a2 and a6. __saveds fixes a5
-void __asm __saveds SlaveProcess(register __a2 struct AHIAudioCtrlDrv *AudioCtrl)
+// SlaveProcessEntry passes the audio control and library base in A2/A6.
+void SlaveProcess(struct AHIAudioCtrlDrv *AudioCtrl __asm("a2"),
+                  struct DriverBase *AHIsubBase __asm("a6"))
 {
   struct Process *me = (struct Process *) FindTask(NULL);
 

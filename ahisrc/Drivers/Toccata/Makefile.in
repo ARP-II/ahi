@@ -1,0 +1,10 @@
+#
+#  Makefile.in for the Toccata sound driver
+#
+
+srcdir		= @srcdir@
+
+C_DRIVER	= toccata
+MODEFILE	= TOCCATA
+
+include ../Common/Makefile.68k

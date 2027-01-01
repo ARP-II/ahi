@@ -56,11 +56,16 @@ all:
 	@for i in $(SUBDIRS); do (cd $$i && $(MAKE) $(MFLAGS) $@) || exit; done
 
 ifeq ($(strip $(host)),m68k-unknown-amigaos)
-LEGACY		= Paula Wavetools
+LEGACY		= Paula Toccata Wavetools
 
-.PHONY:		legacy $(LEGACY)
+.PHONY:		legacy $(LEGACY) gcc-include
 
 legacy:		$(LEGACY)
+
+Toccata:	gcc-include
+
+gcc-include:
+	$(MAKE) -C ../Include gcc-include
 
 $(LEGACY):
 	$(MAKE) -C $@ all
@@ -74,7 +79,7 @@ clean:
 
 distclean:	clean
 	-@for i in $(SUBDIRS); do (cd $$i && $(MAKE) $(MFLAGS) $@); done
-	$(RM) Paula/Makefile Wavetools/Makefile \
+	$(RM) Paula/Makefile Toccata/Makefile Wavetools/Makefile \
 	      Common/Makefile.68k Makefile
 
 maintainer-clean: distclean
