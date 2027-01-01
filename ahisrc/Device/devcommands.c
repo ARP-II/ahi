@@ -110,11 +110,11 @@ _DevBeginIO( struct AHIRequest* ioreq,
 // Immediate commands
     case NSCMD_DEVICEQUERY:
     case CMD_STOP:
-    case CMD_FLUSH:
       PerformIO(ioreq,AHIBase);
       break;
 
 // Queued commands
+    case CMD_FLUSH:	// Queued, or it would miss those on their way here
     case CMD_RESET:
     case CMD_READ:
     case CMD_WRITE:
@@ -204,12 +204,13 @@ DetachRequest ( struct AHIRequest *ioreq,
 }
 
 
-// This function is called by the system each time exec.library/AbortIO()
-// is called.
+// Aborts a request, and those linked after it. *count goes up by one for each
+// request that is returned to its owner.
 
-ULONG
-_DevAbortIO( struct AHIRequest* ioreq,
-	     struct AHIBase*    AHIBase )
+static ULONG
+AbortRequest( struct AHIRequest* ioreq,
+	      struct AHIBase*    AHIBase,
+	      ULONG*             count )
 {
   ULONG rc = 0;
   struct AHIDevUnit *iounit;
@@ -239,11 +240,24 @@ _DevAbortIO( struct AHIRequest* ioreq,
           Remove((struct Node *) ioreq);
           ioreq->ahir_Std.io_Error = IOERR_ABORTED;
           TermIO(ioreq,AHIBase);
+          (*count)++;
         }
         break;
 
       case CMD_WRITE:
       case AHICMD_WRITTEN:
+        if(FindNode((struct List *) &iounit->RequestQueue, (struct Node *) ioreq))
+        {
+          // Sent while the unit was stopped (CMD_STOP): it has not been
+          // started, so there is no sound and no channel to let go of
+
+          Remove((struct Node *) ioreq);
+          ioreq->ahir_Std.io_Error  = IOERR_ABORTED;
+          ioreq->ahir_Std.io_Actual = 0;
+          TermIO(ioreq,AHIBase);
+          (*count)++;
+        }
+        else
         if(FindNode((struct List *) &iounit->PlayingList, (struct Node *) ioreq)
         || FindNode((struct List *) &iounit->SilentList, (struct Node *) ioreq)
         || FindNode((struct List *) &iounit->WaitingList, (struct Node *) ioreq))
@@ -294,6 +308,7 @@ cleared:
             ioreq->ahir_Std.io_Error   = IOERR_ABORTED;
             nextreq = ioreq->ahir_Link;
             TermIO(ioreq,AHIBase);
+            (*count)++;
             ioreq = nextreq;
           }
         }
@@ -313,6 +328,19 @@ cleared:
   }
 
   return rc;
+}
+
+
+// This function is called by the system each time exec.library/AbortIO()
+// is called.
+
+ULONG
+_DevAbortIO( struct AHIRequest* ioreq,
+	     struct AHIBase*    AHIBase )
+{
+  ULONG count = 0;
+
+  return AbortRequest(ioreq, AHIBase, &count);
 }
 
 
@@ -634,43 +662,61 @@ StopCmd ( struct AHIRequest *ioreq,
 *
 */
 
+static ULONG
+AbortList ( struct MinList *list,
+            struct AHIBase *AHIBase )
+{
+  ULONG count = 0;
+
+  while(list->mlh_Head->mln_Succ != NULL)
+  {
+    ULONG before = count;
+
+    AbortRequest((struct AHIRequest *) list->mlh_Head, AHIBase, &count);
+
+    if(count == before)
+    {
+      break;	// It did not go away: better to leave it than to loop for ever
+    }
+  }
+
+  return count;
+}
+
+// Abort all current IO-requests, also the writes that wait for CMD_START.
+// Returns how many requests were returned to their owners.
+
+static ULONG
+AbortAll ( struct AHIDevUnit *iounit,
+           struct AHIBase *AHIBase )
+{
+  ULONG count;
+
+  AHIObtainSemaphore(&iounit->Lock);
+
+  count  = AbortList(&iounit->ReadList, AHIBase);
+  count += AbortList(&iounit->PlayingList, AHIBase);
+  count += AbortList(&iounit->SilentList, AHIBase);
+  count += AbortList(&iounit->WaitingList, AHIBase);
+  count += AbortList(&iounit->RequestQueue, AHIBase);
+
+  AHIReleaseSemaphore(&iounit->Lock);
+
+  return count;
+}
+
 static void
 FlushCmd ( struct AHIRequest *ioreq,
            struct AHIBase *AHIBase )
 {
-  struct AHIDevUnit *iounit;
-  struct AHIRequest *ior;
-
   if(AHIBase->ahib_DebugLevel >= AHI_DEBUG_HIGH)
   {
     KPrintF("CMD_FLUSH\n");
   }
 
-  iounit = (struct AHIDevUnit *) ioreq->ahir_Std.io_Unit;
+  ioreq->ahir_Std.io_Actual =
+      AbortAll((struct AHIDevUnit *) ioreq->ahir_Std.io_Unit, AHIBase);
 
-  ioreq->ahir_Std.io_Actual = 0;
-
-  // Abort all current IO-requests
-  while((ior = (struct AHIRequest *) iounit->ReadList.mlh_Head))
-  {
-    _DevAbortIO(ior, AHIBase);
-    ioreq->ahir_Std.io_Actual++;
-  }
-  while((ior = (struct AHIRequest *) iounit->PlayingList.mlh_Head))
-  {
-    _DevAbortIO(ior, AHIBase);
-    ioreq->ahir_Std.io_Actual++;
-  }
-  while((ior = (struct AHIRequest *) iounit->SilentList.mlh_Head))
-  {
-    _DevAbortIO(ior, AHIBase);
-    ioreq->ahir_Std.io_Actual++;
-  }
-  while((ior = (struct AHIRequest *) iounit->WaitingList.mlh_Head))
-  {
-    _DevAbortIO(ior, AHIBase);
-    ioreq->ahir_Std.io_Actual++;
-  }
   TermIO(ioreq,AHIBase);
 }
 
