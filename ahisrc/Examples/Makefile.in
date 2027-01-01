@@ -53,10 +53,8 @@ install:
 
 bindist:	$(TARGETS)
 	$(INSTALL) -d $(DEVEXDIR) #$(USREXDIR)
-	for d in Device Extras Low-level; do \
-	  cd $(srcdir) && find $${d} -type f -and -not -path '*CVS*' \
-	    -exec $(INSTALL_DATA) -D {} $(DEVEXDIR)/{} \; ; \
-	done
+	cd $(srcdir) && find Device Extras Low-level \
+	  -type f -not -path '*CVS*' -exec $(INSTALL_DATA) -D {} $(DEVEXDIR)/{} \;
 #	for d in Extras; do \
 #	  find $${d} -type f -and -not -path '*CVS*' \
 #	    -exec $(INSTALL_DATA) -D {} $(USREXDIR)/{} \; ; \
