@@ -136,6 +136,74 @@ _DevBeginIO( struct AHIRequest* ioreq,
 ** AbortIO ********************************************************************
 ******************************************************************************/
 
+// An aborted request may be playing, or be one of those that will play next on
+// a channel. Make the channel forget it: the request and its sound are gone
+// after this. The sound before it must play to its end, and its request must
+// be returned as usual.
+
+static void
+DetachRequest ( struct AHIRequest *ioreq,
+                struct AHIDevUnit *iounit,
+                struct AHIBase *AHIBase )
+{
+  struct Library *AHIsubBase;
+  int             i;
+
+  if(iounit->AudioCtrl == NULL)
+  {
+    if(ioreq->ahir_Extras && (GetExtras(ioreq)->Channel != NOCHANNEL))
+    {
+      struct Voice *v = &iounit->Voices[GetExtras(ioreq)->Channel];
+
+      v->PlayingRequest = NULL;
+      v->NextRequest    = NULL;
+      v->QueuedRequest  = NULL;
+      v->QueuedOffset   = FREE;
+    }
+
+    return;
+  }
+
+  AHIsubBase = ((struct AHIPrivAudioCtrl *) iounit->AudioCtrl)->ahiac_SubLib;
+
+  AHIsub_Disable((struct AHIAudioCtrlDrv *) iounit->AudioCtrl);
+
+  for(i = 0; i < iounit->Channels; i++)
+  {
+    struct Voice *v = &iounit->Voices[i];
+
+    if(v->PlayingRequest == ioreq
+       || (v->NextRequest == ioreq && v->PlayingRequest == NULL))
+    {
+      // It is playing, or just about to start: silence
+
+      v->PlayingRequest = NULL;
+      v->NextRequest    = NULL;
+      v->QueuedRequest  = NULL;
+      v->QueuedOffset   = MUTE;
+      AHI_SetSound(i,AHI_NOSOUND,0,0,iounit->AudioCtrl,AHISF_IMM);
+    }
+    else if(v->NextRequest == ioreq)
+    {
+      // It is the loop sound of the one that is playing now
+
+      v->NextRequest    = NULL;
+      v->QueuedRequest  = NULL;
+      v->QueuedOffset   = MUTE;
+      AHI_SetSound(i,AHI_NOSOUND,0,0,iounit->AudioCtrl,AHISF_NONE);
+    }
+    else if(v->QueuedRequest == ioreq)
+    {
+      // It waits for the loop sound to start
+
+      QueueRequest(NULL, v);
+    }
+  }
+
+  AHIsub_Enable((struct AHIAudioCtrlDrv *) iounit->AudioCtrl);
+}
+
+
 // This function is called by the system each time exec.library/AbortIO()
 // is called.
 
@@ -220,41 +288,7 @@ _DevAbortIO( struct AHIRequest* ioreq,
 	    }
 cleared:
 	    
-            if(ioreq->ahir_Extras && (GetExtras(ioreq)->Channel != NOCHANNEL))
-            {
-              struct Library *AHIsubBase = NULL;
-
-              if( iounit->AudioCtrl != NULL )
-              {
-                AHIsubBase = ((struct AHIPrivAudioCtrl *) iounit->AudioCtrl)
-                             ->ahiac_SubLib;
-              }
-
-              if( AHIsubBase != NULL )
-              {
-                AHIsub_Disable((struct AHIAudioCtrlDrv *) iounit->AudioCtrl);
-              }
-
-              iounit->Voices[GetExtras(ioreq)->Channel].PlayingRequest = NULL;
-              iounit->Voices[GetExtras(ioreq)->Channel].NextRequest = NULL;
-              iounit->Voices[GetExtras(ioreq)->Channel].QueuedRequest = NULL;
-  
-              if(iounit->AudioCtrl)
-              {
-                iounit->Voices[GetExtras(ioreq)->Channel].QueuedOffset = MUTE;
-                AHI_SetSound(GetExtras(ioreq)->Channel,AHI_NOSOUND,0,0,
-                    iounit->AudioCtrl,AHISF_IMM);
-              }
-              else
-              {
-                iounit->Voices[GetExtras(ioreq)->Channel].QueuedOffset = FREE;
-              }
-
-              if( AHIsubBase != NULL )
-              {
-                AHIsub_Enable((struct AHIAudioCtrlDrv *) iounit->AudioCtrl);
-              }
-            }
+            DetachRequest(ioreq, iounit, AHIBase);
 
             ioreq->ahir_Std.io_Command = CMD_WRITE;
             ioreq->ahir_Std.io_Error   = IOERR_ABORTED;
