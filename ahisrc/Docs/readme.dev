@@ -1,7 +1,7 @@
 Short:    	Retargetable audio, Developer's Archive
 Author:   	Martin Blom <martin@blom.org>
 Uploader: 	Martin Blom <martin@blom.org>
-Type:     	hard/drivr
+Type:     	driver/audio
 Version:	AHIVERSION
 Architecture:	AHIARCH
 

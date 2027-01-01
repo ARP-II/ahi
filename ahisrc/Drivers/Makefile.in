@@ -87,8 +87,14 @@ maintainer-clean: distclean
 
 bindist:
 	@for i in $(SUBDIRS); do (cd $$i && $(MAKE) $(MFLAGS) $@) || exit; done
+ifdef LEGACY
+	# The standalone Aura driver has unfinished interrupt handlers.
+	@for i in $(filter-out Aura,$(LEGACY)); do \
+	  $(MAKE) -C $$i install PREFIX=$(DISTDIR)/User || exit; \
+	done
+endif
 	$(INSTALL) -d $(DRIVERDIR) 
-	cd $(srcdir) && find $(sort $(SUBDIRS) Paula Toccata Void Wavetools) \
+	cd $(srcdir) && find $(sort $(SUBDIRS) Aura Paula Toccata Void Wavetools) \
 	  -type f -not -path '*CVS*' -exec $(INSTALL_DATA) -D {} $(DRIVERDIR)/{} \;
 
 #

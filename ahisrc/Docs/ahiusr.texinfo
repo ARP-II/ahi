@@ -263,7 +263,7 @@ For @sc{Ahi} release @value{ahiver}. Document version @value{docver}.
 Copyright @copyright{} 1994-2005 Martin Blom
 
 The latest release of @sc{Ahi} can always be found at
-@url{http://www.lysator.liu.se/~lcs/ahi.html}. 
+@url{https://github.com/ARP-II/ahi}.
 
 @menu
 * Overview::                    Brief introduction
@@ -1317,14 +1317,8 @@ The author can be reached at the following addresses:
 @item Electronic mail
 @email{martin@@blom.org}
 
-@item Standard mail
-  Martin Blom
-@*Luftvärnsgatan 42
-@*SE-587 34 Linköping
-@*Sweden
-
 @item World-Wide Web
-@url{http://martin.blom.org}
+@url{https://martin.blom.org}
 
 @end table
 
@@ -1742,8 +1736,8 @@ which it still and will probably always be.
 
 The first release of the source code under the ``GPL'' was made on
 April 1st, 1999, as part of the ``Divine Records'' joke (see
-@url{http://martin.blom.org/ds/} and
-@url{http://martin.blom.org/dr/}@footnote{Believe it or not, but I
+@url{https://martin.blom.org/ds/} and
+@url{https://martin.blom.org/dr/}@footnote{Believe it or not, but I
 still get mail from people who want me to publish their music now and
 then!}).
 

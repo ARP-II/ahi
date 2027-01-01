@@ -198,7 +198,7 @@ For @sc{Ahi} release @value{ahiver}. Document version @value{docver}.
 Copyright @copyright{} 1994-2005 Martin Blom
 
 The latest release of @sc{Ahi} can always be found at
-@url{http://www.lysator.liu.se/~lcs/ahi.html}. 
+@url{https://github.com/ARP-II/ahi}.
 
 @menu
 * Overview::                    Brief introduction
@@ -326,14 +326,8 @@ The author can be reached at the following addresses:
 @item Electronic mail
 @email{martin@@blom.org}
 
-@item Standard mail
-  Martin Blom
-@*Luftvärnsgatan 42
-@*SE-587 34 Linköping
-@*Sweden
-
 @item World-Wide Web
-@url{http://martin.blom.org}
+@url{https://martin.blom.org}
 
 @end table
 

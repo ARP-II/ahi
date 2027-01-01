@@ -1,3 +1,43 @@
+2027-01-01  Martin Blom  <martin@blom.org>
+
+	* Bumped revision of aura.audio to 2.1.
+
+	* Bumped revision of toccata.audio to 4.8.
+
+	* aura.audio: When restoring the level 6 interrupt vector, the
+	driver data was passed in a3 instead of a2. Also, a6 wasn't
+	preserved.
+
+	* aura.audio: If we managed to allocate timer A of CIA-B but
+	not timer B, timer A was never released.
+
+	* aura.audio, toccata.audio: Ported to gcc. AHIsub_Update() and
+	AHIsub_Stop() now return AHIE_OK.
+
+	* wavetools.audio: The version string said 2.11 but the library
+	revision was 1. Fixed.
+
+	* Drivers/Makefile.in: Added the Paula, Toccata and Wavetools
+	drivers and their audio modes to the m68k User's Archive.
+	Included the unfinished standalone Aura driver as source only
+	in the Developer's Archive.
+
+	* Drivers/Makefile.in: 'make legacy' now builds aura.audio,
+	paula.audio, toccata.audio and wavetools.audio using GNU make
+	and vasm.
+
+	* AHI Preferences: Use snprintf() instead of strlcpy() when
+	copying the public screen name.
+
+	* Docs/Makefile.in: Made the manuals build with recent versions
+	of TeX and texi2html.
+
+	* Examples/Makefile.in: Fixed 'make bindist' when building
+	outside the source tree.
+
+	* Added a devcontainer based on gg-cross for cross-compiling
+	AHI for AmigaOS, Amithlon and MorphOS.
+
 2014-01-18  Fredrik Wikstrom  <fredrik@a500.org>
 
 	* AHI Preferences: Fixed MySetGadgetAttrsA() function in

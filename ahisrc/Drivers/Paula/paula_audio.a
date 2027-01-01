@@ -696,7 +696,7 @@ GetVarInt:
 *       available to the user. Take care when selecting.
 *
 *       The upper word is the hardware ID, and can only be allocated by
-*       Martin Blom <lcs@lysator.liu.se>. The lower word is free, but in
+*       Martin Blom <martin@blom.org>. The lower word is free, but in
 *       order to allow enhancements, please only use bit 0 to 4 for modes!
 *       If your driver supports multiple sound cards, use bit 12-15 to
 *       select card (first one is 0). If your sound card has multiple
@@ -772,7 +772,7 @@ GetVarInt:
 *       too (regardless if you use the mixing routines in AHI or not).
 *
 *       If the sound card has hardware to do DSP effects, you can set the
-*       AHISB_CANPOSTPROCESS bit. The output from the mixing routines will 
+*       AHISB_CANPOSTPROCESS bit. The output from the mixing routines will
 *       then be two separate buffers, one wet and one dry. You should then
 *       apply the Fx on the wet buffer, and post-mix the two buffers before
 *       you send the samples to the DAC. (V4)
@@ -2110,7 +2110,7 @@ AHIsub_Start:
 .permit
 	move.l	pb_SysLib(a5),a6
 	call	Permit
-	
+
 	; If it worked, it worked. If not, softints will still be used.
 
 .nomixtask
@@ -2121,7 +2121,7 @@ AHIsub_Start:
 	call	SetIntVector
 
 	or.w	#INTF_SETCLR|INTF_AUD0,p_IRQMask(a3)
-	
+
 	call	Disable
 	tst.w	p_DisableCount(a3)
 	bne	.dont_enable
@@ -2898,7 +2898,7 @@ AHIsub_GetAttr:
 	dc.w	ga_Realtime-.jt			; AHIDB_Realtime
 	dc.w	0				; AHIDB_MaxPlaySamples
 	dc.w	ga_MaxRecordSamples-.jt		; AHIDB_MaxRecordSample
-	dc.w	0				; 
+	dc.w	0				;
 	dc.w	ga_FullDuplex-.jt		; AHIDB_FullDuplex
 	dc.w	ga_MinMonitorVolume-.jt		; AHIDB_MinMonitorVolum
 	dc.w	ga_MaxMonitorVolume-.jt		; AHIDB_MaxMonitorVolum
@@ -3511,7 +3511,7 @@ AudioInterrupt2:				;Two hardware channels used
 	move.l	(a5)+,AUD1LC(a0)
 	move.l	(a5)+,AUD0LC(a0)
 .1
-	move.w	#INTF_AUD0,INTREQ(a0)		;Clear the interrupt 
+	move.w	#INTF_AUD0,INTREQ(a0)		;Clear the interrupt
 	move.l	p_MixTask(a1),d0
 	bne	.signal
 	lea	p_PlaySoftInt(a1),a1
@@ -3556,7 +3556,7 @@ AudioInterrupt4:				;Four hardware channels used
 	move.l	(a5)+,AUD3LC(a0)
 	move.l	(a5)+,AUD2LC(a0)
 .1
-	move.w	#INTF_AUD0,INTREQ(a0)		;Clear the interrupt 
+	move.w	#INTF_AUD0,INTREQ(a0)		;Clear the interrupt
 	move.l	p_MixTask(a1),d0
 	bne	.signal
 	lea	p_PlaySoftInt(a1),a1
@@ -4608,7 +4608,7 @@ DMA_Start:
 	move.b	#PA_SOFTINT,MP_FLAGS(a0)
 	lea	p_TimerInt(a3),a1
 	move.l	a1,MP_SIGTASK(a0)
-	
+
 	move.b	#32,p_TimerInt+LN_PRI(a3)	; Highest priority to keep it steady
 	lea	PlayerFunc(pc),a0
 	move.l	a0,p_TimerInt+IS_CODE(a3)
@@ -4710,7 +4710,7 @@ DMA_Update:
 .error
 	move.l	#709379/50,p_EPeriod(a3)	;Approx 50 Hz
 	bra	.exit
-	
+
 
 ;in:
 * a2	AudioCtrl
@@ -4810,7 +4810,7 @@ DMA_Stop:
 *       ahi.device/AHI_SetEffect(), ahi.device/AHI_SetFreq(),
 *       ahi.device/AHI_SetSound(), ahi.device/AHI_SetVol(),
 *       ahi.device/AHI_LoadSound(), ahi.device/AHI_UnloadSound()
-*       
+*
 *
 *****************************************************************************
 *

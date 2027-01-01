@@ -1,7 +1,7 @@
 Short:    	Retargetable audio, User's Archive
 Author:   	Martin Blom <martin@blom.org>
 Uploader: 	Martin Blom <martin@blom.org>
-Type:     	hard/drivr
+Type:     	driver/audio
 Version:	AHIVERSION
 Architecture:	AHIARCH
 
@@ -12,6 +12,9 @@ and documentation in AmigaGuide® format.
 Missing files
 ¯¯¯¯¯¯¯¯¯¯¯¯¯
 At present, not all binaries can be build for all architectures:
+
+    * The Paula, Toccata and Wavetools drivers are only available
+    in the m68k-amigaos build.
 
     * DEVS:MIDI/emu10kx, the CAMD driver for EMU10kx-based sound cards
     is currently only available in the m68k-amigaos build.
