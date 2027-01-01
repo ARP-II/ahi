@@ -1,0 +1,15 @@
+{
+  "name": "AHI (Geek Gadgets cross-development)",
+  "build": {
+    "context": "..",
+    "dockerfile": "Dockerfile",
+    "options": ["--pull"]
+  },
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "fish"
+      }
+    }
+  }
+}
