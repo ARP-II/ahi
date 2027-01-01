@@ -105,129 +105,51 @@ a6	right lastpoint
 	.globl	_AddWordsStereoB
 	.globl	_AddLofiWordsStereoB
 
-AddSilenceMono:
+/* Skip silent frames: move the offset (d3, d4.w) and the destination pointer
+   (a1) past d0 frames and write nothing. Uses d5/d6 (the add); returns d0 = 0
+   and scratches d1 and d2.
+
+   shift  log2 of the bytes per frame in the mixing buffer: 1 and 2 for 16 bit
+          mono and stereo, 2 and 3 for the 32 bit HiFi buffers
+   fop    what to do with the fraction: add or sub
+   iop    what to do with the integer part: add or sub */
+
+	.macro	silence	name, shift, fop, iop
+\name:
  .if	CPU < 68060
 	move.w	d5,d1			/* AddI<65535 */
 	swap.w	d1
 	move.w	d6,d1			/* d1=Add<<16  */
 	mulu.l	d0,d2:d1
-	add.w	d1,d4			/* New OffsetF (X) */
+	\fop\().w	d1,d4			/* New OffsetF (X) */
 	move.w	d2,d1
 	swap.w	d1			/* d1=d2:d1>>16 */
-	addx.l	d1,d3			/* New OffsetI */
+	\iop\()x.l	d1,d3			/* New OffsetI */
  .else
 	move.l	d5,d1
 	mulu.l	d0,d1			/* OffsI*Samples */
 	move.l	d6,d2
-	add.l	d1,d3			/* New OffsetI (1) */
+	\iop\().l	d1,d3			/* New OffsetI (1) */
 	mulu.l	d0,d2			/* OffsF*Samples... */
-	add.w	d2,d4			/* New OffsetF (X) */
+	\fop\().w	d2,d4			/* New OffsetF (X) */
 	clr.w	d2
 	swap.w	d2			/* ...>>16 */
-	addx.l	d2,d3			/* New OffsetI (2) */
+	\iop\()x.l	d2,d3			/* New OffsetI (2) */
  .endif
-	lsl.l	#2,d0
+	lsl.l	#\shift,d0
 	add.l	d0,a1			/* Update dst pointer */
 	moveq	#0,d0
-	rts
-
-AddSilenceStereo:
- .if	CPU < 68060
-	move.w	d5,d1			/* AddI<65535 */
-	swap.w	d1
-	move.w	d6,d1			/* d1=Add<<16  */
-	mulu.l	d0,d2:d1
-	add.w	d1,d4			/* New OffsetF (X) */
-	move.w	d2,d1
-	swap.w	d1			/* d1=d2:d1>>16 */
-	addx.l	d1,d3			/* New OffsetI */
- .else
-	move.l	d5,d1
-	mulu.l	d0,d1			/* OffsI*Samples */
-	move.l	d6,d2
-	add.l	d1,d3			/* New OffsetI (1) */
-	mulu.l	d0,d2			/* OffsF*Samples... */
-	add.w	d2,d4			/* New OffsetF (X) */
-	clr.w	d2
-	swap.w	d2			/* ...>>16 */
-	addx.l	d2,d3			/* New OffsetI (2) */
- .endif
-	lsl.l	#3,d0
-	add.l	d0,a1			/* Update dst pointer */
-	moveq	#0,d0
-	rts
-
-AddSilenceMonoB:
- .if	CPU < 68060
-	move.w	d5,d1			/* AddI<65535 */
-	swap.w	d1
-	move.w	d6,d1			/* d1=Add<<16  */
-	mulu.l	d0,d2:d1
-	sub.w	d1,d4			/* New OffsetF (X) */
-	move.w	d2,d1
-	swap.w	d1			/* d1=d2:d1>>16 */
-	subx.l	d1,d3			/* New OffsetI */
- .else
-	move.l	d5,d1
-	mulu.l	d0,d1			/* OffsI*Samples */
-	move.l	d6,d2
-	sub.l	d1,d3			/* New OffsetI (1) */
-	mulu.l	d0,d2			/* OffsF*Samples... */
-	sub.w	d2,d4			/* New OffsetF (X) */
-	clr.w	d2
-	swap.w	d2			/* ...>>16 */
-	subx.l	d2,d3			/* New OffsetI (2) */
- .endif
-	lsl.l	#2,d0
-	add.l	d0,a1			/* Update dst pointer */
-	moveq	#0,d0
-	rts
-
-AddSilenceStereoB:
- .if	CPU < 68060
-	move.w	d5,d1			/* AddI<65535 */
-	swap.w	d1
-	move.w	d6,d1			/* d1=Add<<16  */
-	mulu.l	d0,d2:d1
-	sub.w	d1,d4			/* New OffsetF (X) */
-	move.w	d2,d1
-	swap.w	d1			/* d1=d2:d1>>16 */
-	subx.l	d1,d3			/* New OffsetI */
- .else
-	move.l	d5,d1
-	mulu.l	d0,d1			/* OffsI*Samples */
-	move.l	d6,d2
-	sub.l	d1,d3			/* New OffsetI (1) */
-	mulu.l	d0,d2			/* OffsF*Samples... */
-	sub.w	d2,d4			/* New OffsetF (X) */
-	clr.w	d2
-	swap.w	d2			/* ...>>16 */
-	subx.l	d2,d3			/* New OffsetI (2) */
- .endif
-	lsl.l	#3,d0
-	add.l	d0,a1			/* Update dst pointer */
-	moveq	#0,d0
-	rts
-
-/* The routines above step 4 bytes per sample, for the 32 bit HiFi buffers. A 16
-   bit buffer needs half of that. */
-
-	.macro	lofisilence	name
-AddLofi\name:
-	move.l	a1,-(sp)
-	bsr	Add\name
-	move.l	a1,d1
-	sub.l	(sp),d1
-	lsr.l	#1,d1
-	move.l	(sp)+,a1
-	add.l	d1,a1
 	rts
 	.endm
 
-	lofisilence	SilenceMono
-	lofisilence	SilenceStereo
-	lofisilence	SilenceMonoB
-	lofisilence	SilenceStereoB
+	silence	AddSilenceMono,        2, add, add
+	silence	AddSilenceStereo,      3, add, add
+	silence	AddSilenceMonoB,       2, sub, sub
+	silence	AddSilenceStereoB,     3, sub, sub
+	silence	AddLofiSilenceMono,    1, add, add
+	silence	AddLofiSilenceStereo,  2, add, add
+	silence	AddLofiSilenceMonoB,   1, sub, sub
+	silence	AddLofiSilenceStereoB, 2, sub, sub
 
 	.macro	prelude
 
