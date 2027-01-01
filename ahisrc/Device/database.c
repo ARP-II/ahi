@@ -775,10 +775,10 @@ AddModeFile ( UBYTE *filename )
 
             if(data != NULL)
             {
-              if( name->sp_Size <= 0 )
+              if( data->sp_Size <= 0 )
               {
                 Req( "%s:\nAUDD chunk has illegal size: %ld.", 
-                     (ULONG) filename, name->sp_Size );
+                     (ULONG) filename, data->sp_Size );
 
                 rc = FALSE;
               }
