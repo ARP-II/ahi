@@ -1,0 +1,7 @@
+# The AmigaGuide sources use Latin-1; publish the HTML manuals as UTF-8.
+$DOCUMENT_ENCODING = 'iso-8859-1';
+$IN_ENCODING = 'iso-8859-1';
+$OUT_ENCODING = 'utf-8';
+$USE_UNICODE = 1;
+
+1;
