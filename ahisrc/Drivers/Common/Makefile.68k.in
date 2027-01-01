@@ -1,0 +1,73 @@
+#
+#  Makefile.68k.in: Common makefile for the standalone 68k sound drivers
+#
+
+#
+# Autoconfig stuff
+########################################
+
+@SET_MAKE@
+
+top_srcdir	= @top_srcdir@
+PREFIX		= @prefix@
+
+host		= @host@
+
+ifneq ($(host),m68k-unknown-amigaos)
+$(error Configure for m68k-amigaos to build this driver)
+endif
+
+VASM		= vasmm68k_mot
+SFDC		= @SFDC@
+
+AHI_ASM		= ${top_srcdir}/Include/Asm
+NDK_ASM_INCLUDE	?= $(error Set NDK_ASM_INCLUDE to the NDK assembly headers)
+
+VASMFLAGS	= -quiet -phxass -I${srcdir} -I${AHI_ASM} -I${NDK_ASM_INCLUDE}
+
+INSTALL		= @INSTALL@
+INSTALL_PROGRAM	= @INSTALL_PROGRAM@
+INSTALL_DATA	= @INSTALL_DATA@
+
+#
+# Files
+########################################
+
+AHI_SFD		= $(top_srcdir)/Include/SFD/ahi_sub_lib.sfd
+ASM_HEADERS	= $(AHI_ASM)/devices/ahi.i $(AHI_ASM)/libraries/ahi_sub.i
+
+
+#
+# Targets
+########################################
+
+.PHONY:		all clean distclean maintainer-clean install
+
+all:		$(DRIVERS) $(MODEFILE)
+
+clean:
+	$(RM) $(DRIVERS) $(MODEFILE) $(CLEANFILES)
+
+distclean:	clean
+	$(RM) Makefile
+
+maintainer-clean: distclean
+
+install:	all
+	$(INSTALL) -d $(PREFIX)/Devs/AHI $(PREFIX)/Devs/AudioModes
+	$(INSTALL_PROGRAM) $(DRIVERS) $(PREFIX)/Devs/AHI/
+	$(INSTALL_DATA) $(MODEFILE) $(PREFIX)/Devs/AudioModes/
+
+
+#
+# Rules
+########################################
+
+$(DRIVERS) $(MODEFILE): Makefile ../Common/Makefile.68k
+
+$(MODEFILE):	$(srcdir)/prefsfile.a $(ASM_HEADERS)
+	$(VASM) $(VASMFLAGS) -Fbin -o $@ $<
+
+lvo/ahi_sub_lib.i: $(AHI_SFD)
+	mkdir -p lvo
+	$(SFDC) --mode=lvo --target=m68k-amigaos $< -o $@

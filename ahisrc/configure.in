@@ -193,10 +193,13 @@ AC_OUTPUT(Makefile
           Drivers/ac97/Makefile
           Drivers/AROS/Makefile
           Drivers/Common/Makefile.common
+          Drivers/Common/Makefile.68k
           Drivers/Device/Makefile
           Drivers/EMU10kx/Makefile
           Drivers/Filesave/Makefile
+          Drivers/Paula/Makefile
           Drivers/Void/Makefile
+          Drivers/Wavetools/Makefile
 	  Examples/Makefile
 	  Examples/Device/PlayTest/Makefile
 	  Examples/Extras/CloneAudioModes/Makefile

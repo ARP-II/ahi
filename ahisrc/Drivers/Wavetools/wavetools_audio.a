@@ -28,7 +28,7 @@ DMA_LENGTH	EQU	2021
 
 	include	devices/ahi.i
 	include	libraries/ahi_sub.i
-	include	devices/dad_audio.i
+	include	dad_audio.i
 	include lvo/ahi_sub_lib.i
 
 ; * wtBase (private)
@@ -95,7 +95,7 @@ Start:
 	rts
 
 VERSION		EQU	2
-REVISION	EQU	1
+REVISION	EQU	11
 DATE	MACRO
 		dc.b	"15.02.97"
 	ENDM

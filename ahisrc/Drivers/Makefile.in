@@ -55,15 +55,27 @@ endif
 all:
 	@for i in $(SUBDIRS); do (cd $$i && $(MAKE) $(MFLAGS) $@) || exit; done
 
+ifeq ($(strip $(host)),m68k-unknown-amigaos)
+LEGACY		= Paula Wavetools
+
+.PHONY:		legacy $(LEGACY)
+
+legacy:		$(LEGACY)
+
+$(LEGACY):
+	$(MAKE) -C $@ all
+endif
+
 install:
 	@for i in $(SUBDIRS); do (cd $$i && $(MAKE) $(MFLAGS) $@) || exit; done
 
 clean:
-	-@for i in $(SUBDIRS); do (cd $$i && $(MAKE) $(MFLAGS) $@); done
+	-@for i in $(SUBDIRS) $(LEGACY); do (cd $$i && $(MAKE) $(MFLAGS) $@); done
 
 distclean:	clean
 	-@for i in $(SUBDIRS); do (cd $$i && $(MAKE) $(MFLAGS) $@); done
-	$(RM) Makefile
+	$(RM) Paula/Makefile Wavetools/Makefile \
+	      Common/Makefile.68k Makefile
 
 maintainer-clean: distclean
 	-@for i in $(SUBDIRS); do (cd $$i && $(MAKE) $(MFLAGS) $@); done
@@ -71,10 +83,8 @@ maintainer-clean: distclean
 bindist:
 	@for i in $(SUBDIRS); do (cd $$i && $(MAKE) $(MFLAGS) $@) || exit; done
 	$(INSTALL) -d $(DRIVERDIR) 
-	for d in $(SUBDIRS) Paula Toccata Void Wavetools; do \
-	  cd $(srcdir) && find $${d} -type f -and -not -path '*CVS*' \
-	    -exec $(INSTALL_DATA) -D {} $(DRIVERDIR)/{} \; ; \
-	done
+	cd $(srcdir) && find $(sort $(SUBDIRS) Paula Toccata Void Wavetools) \
+	  -type f -not -path '*CVS*' -exec $(INSTALL_DATA) -D {} $(DRIVERDIR)/{} \;
 
 #
 # Auto-remake autoconf stuff

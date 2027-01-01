@@ -1,0 +1,17 @@
+#
+#  Makefile.in for the Wavetools sound driver
+#
+
+srcdir		= @srcdir@
+
+DRIVERS		= wavetools.audio
+MODEFILE	= WAVETOOLS
+
+CLEANFILES	= lvo/ahi_sub_lib.i
+
+include ../Common/Makefile.68k
+
+wavetools.audio: $(srcdir)/wavetools_audio.a $(srcdir)/dad_audio.i \
+		$(srcdir)/../Paula/macros.i lvo/ahi_sub_lib.i $(ASM_HEADERS)
+	$(VASM) $(VASMFLAGS) -I. -I$(srcdir)/../Paula -DEXEC_MACROS_I=1 \
+	        -m68000 -Fhunkexe -kick1hunks -nosym -o $@ $<

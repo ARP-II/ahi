@@ -1,0 +1,19 @@
+#
+#  Makefile.in for the Paula sound driver
+#
+
+srcdir		= @srcdir@
+
+DRIVERS		= paula.audio paula.audio.000
+MODEFILE	= PAULA
+
+CLEANFILES	= lvo/ahi_sub_lib.i
+
+include ../Common/Makefile.68k
+
+paula.audio:		CPU = 68020
+paula.audio.000:	CPU = 68000
+
+$(DRIVERS):	$(srcdir)/paula_audio.a $(srcdir)/version.i \
+		lvo/ahi_sub_lib.i $(ASM_HEADERS)
+	$(VASM) $(VASMFLAGS) -I. -m$(CPU) -Fhunkexe -kick1hunks -nosym -o $@ $<
