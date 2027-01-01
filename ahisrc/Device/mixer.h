@@ -46,6 +46,11 @@ SelectAddRoutine ( Fixed     VolumeLeft,
 
 
 void
+StartDelayed ( struct AHIChannelData   *cd,
+               struct AHIPrivAudioCtrl *audioctrl );
+
+
+void
 MixerFunc( struct Hook*             hook,
            struct AHIPrivAudioCtrl* audioctrl,
            void*                    dst );
