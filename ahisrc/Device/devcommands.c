@@ -38,6 +38,7 @@
 #include <proto/ahi_sub.h>
 
 #include <math.h>
+#include <string.h>
 
 #include "ahi_def.h"
 #include "debug.h"
@@ -110,11 +111,11 @@ _DevBeginIO( struct AHIRequest* ioreq,
 // Immediate commands
     case NSCMD_DEVICEQUERY:
     case CMD_STOP:
-    case CMD_FLUSH:
       PerformIO(ioreq,AHIBase);
       break;
 
 // Queued commands
+    case CMD_FLUSH:	// Queued, or it would miss those on their way here
     case CMD_RESET:
     case CMD_READ:
     case CMD_WRITE:
@@ -204,12 +205,13 @@ DetachRequest ( struct AHIRequest *ioreq,
 }
 
 
-// This function is called by the system each time exec.library/AbortIO()
-// is called.
+// Aborts a request, and those linked after it. *count goes up by one for each
+// request that is returned to its owner.
 
-ULONG
-_DevAbortIO( struct AHIRequest* ioreq,
-	     struct AHIBase*    AHIBase )
+static ULONG
+AbortRequest( struct AHIRequest* ioreq,
+	      struct AHIBase*    AHIBase,
+	      ULONG*             count )
 {
   ULONG rc = 0;
   struct AHIDevUnit *iounit;
@@ -239,11 +241,24 @@ _DevAbortIO( struct AHIRequest* ioreq,
           Remove((struct Node *) ioreq);
           ioreq->ahir_Std.io_Error = IOERR_ABORTED;
           TermIO(ioreq,AHIBase);
+          (*count)++;
         }
         break;
 
       case CMD_WRITE:
       case AHICMD_WRITTEN:
+        if(FindNode((struct List *) &iounit->RequestQueue, (struct Node *) ioreq))
+        {
+          // Sent while the unit was stopped (CMD_STOP): it has not been
+          // started, so there is no sound and no channel to let go of
+
+          Remove((struct Node *) ioreq);
+          ioreq->ahir_Std.io_Error  = IOERR_ABORTED;
+          ioreq->ahir_Std.io_Actual = 0;
+          TermIO(ioreq,AHIBase);
+          (*count)++;
+        }
+        else
         if(FindNode((struct List *) &iounit->PlayingList, (struct Node *) ioreq)
         || FindNode((struct List *) &iounit->SilentList, (struct Node *) ioreq)
         || FindNode((struct List *) &iounit->WaitingList, (struct Node *) ioreq))
@@ -294,6 +309,7 @@ cleared:
             ioreq->ahir_Std.io_Error   = IOERR_ABORTED;
             nextreq = ioreq->ahir_Link;
             TermIO(ioreq,AHIBase);
+            (*count)++;
             ioreq = nextreq;
           }
         }
@@ -313,6 +329,19 @@ cleared:
   }
 
   return rc;
+}
+
+
+// This function is called by the system each time exec.library/AbortIO()
+// is called.
+
+ULONG
+_DevAbortIO( struct AHIRequest* ioreq,
+	     struct AHIBase*    AHIBase )
+{
+  ULONG count = 0;
+
+  return AbortRequest(ioreq, AHIBase, &count);
 }
 
 
@@ -634,43 +663,61 @@ StopCmd ( struct AHIRequest *ioreq,
 *
 */
 
+static ULONG
+AbortList ( struct MinList *list,
+            struct AHIBase *AHIBase )
+{
+  ULONG count = 0;
+
+  while(list->mlh_Head->mln_Succ != NULL)
+  {
+    ULONG before = count;
+
+    AbortRequest((struct AHIRequest *) list->mlh_Head, AHIBase, &count);
+
+    if(count == before)
+    {
+      break;	// It did not go away: better to leave it than to loop for ever
+    }
+  }
+
+  return count;
+}
+
+// Abort all current IO-requests, also the writes that wait for CMD_START.
+// Returns how many requests were returned to their owners.
+
+static ULONG
+AbortAll ( struct AHIDevUnit *iounit,
+           struct AHIBase *AHIBase )
+{
+  ULONG count;
+
+  AHIObtainSemaphore(&iounit->Lock);
+
+  count  = AbortList(&iounit->ReadList, AHIBase);
+  count += AbortList(&iounit->PlayingList, AHIBase);
+  count += AbortList(&iounit->SilentList, AHIBase);
+  count += AbortList(&iounit->WaitingList, AHIBase);
+  count += AbortList(&iounit->RequestQueue, AHIBase);
+
+  AHIReleaseSemaphore(&iounit->Lock);
+
+  return count;
+}
+
 static void
 FlushCmd ( struct AHIRequest *ioreq,
            struct AHIBase *AHIBase )
 {
-  struct AHIDevUnit *iounit;
-  struct AHIRequest *ior;
-
   if(AHIBase->ahib_DebugLevel >= AHI_DEBUG_HIGH)
   {
     KPrintF("CMD_FLUSH\n");
   }
 
-  iounit = (struct AHIDevUnit *) ioreq->ahir_Std.io_Unit;
+  ioreq->ahir_Std.io_Actual =
+      AbortAll((struct AHIDevUnit *) ioreq->ahir_Std.io_Unit, AHIBase);
 
-  ioreq->ahir_Std.io_Actual = 0;
-
-  // Abort all current IO-requests
-  while((ior = (struct AHIRequest *) iounit->ReadList.mlh_Head))
-  {
-    _DevAbortIO(ior, AHIBase);
-    ioreq->ahir_Std.io_Actual++;
-  }
-  while((ior = (struct AHIRequest *) iounit->PlayingList.mlh_Head))
-  {
-    _DevAbortIO(ior, AHIBase);
-    ioreq->ahir_Std.io_Actual++;
-  }
-  while((ior = (struct AHIRequest *) iounit->SilentList.mlh_Head))
-  {
-    _DevAbortIO(ior, AHIBase);
-    ioreq->ahir_Std.io_Actual++;
-  }
-  while((ior = (struct AHIRequest *) iounit->WaitingList.mlh_Head))
-  {
-    _DevAbortIO(ior, AHIBase);
-    ioreq->ahir_Std.io_Actual++;
-  }
   TermIO(ioreq,AHIBase);
 }
 
@@ -726,6 +773,7 @@ ResetCmd ( struct AHIRequest *ioreq,
            struct AHIBase *AHIBase )
 {
   struct AHIDevUnit *iounit;
+  int channels, i;
 
   if(AHIBase->ahib_DebugLevel >= AHI_DEBUG_HIGH)
   {
@@ -734,13 +782,60 @@ ResetCmd ( struct AHIRequest *ioreq,
 
   iounit = (struct AHIDevUnit *) ioreq->ahir_Std.io_Unit;
 
-  // Remove all requests (beware, invalid IORequest to FlushCmd!)
-  FlushCmd(ioreq, AHIBase);
+  // Remove all requests
+  AbortAll(iounit, AHIBase);
 
-  // Reset the hardware
-  ReadConfig(iounit, AHIBase);
+  // Reset the hardware. First of all it must stop: its interrupts use the
+  // number of channels, and ReadConfig() puts defaults there on its way.
+
+  channels = iounit->Channels;
+
   FreeHardware(iounit, AHIBase);
-  AllocHardware(iounit, AHIBase);
+  ReadConfig(iounit, AHIBase);
+
+  if(iounit->Channels != channels)
+  {
+    struct Voice             *voices;
+    struct AHIEffChannelInfo *info;
+
+    voices = AllocVec(sizeof(struct Voice) * iounit->Channels,
+                      MEMF_PUBLIC | MEMF_CLEAR);
+    info   = AllocVec(sizeof(struct AHIEffChannelInfo)
+                      + (iounit->Channels * sizeof(ULONG)),
+                      MEMF_PUBLIC | MEMF_CLEAR);
+
+    if(voices != NULL && info != NULL)
+    {
+      FreeVec(iounit->Voices);
+      FreeVec(iounit->ChannelInfoStruct);
+      iounit->Voices            = voices;
+      iounit->ChannelInfoStruct = info;
+    }
+    else
+    {
+      FreeVec(voices);
+      FreeVec(info);
+      iounit->Channels = channels;
+    }
+  }
+
+  // Nothing plays any more
+
+  memset(iounit->Voices, 0, sizeof(struct Voice) * iounit->Channels);
+
+  for(i = 0; i < iounit->Channels; i++)
+  {
+    iounit->Voices[i].QueuedOffset = FREE;
+  }
+
+  if(!AllocHardware(iounit, AHIBase))
+  {
+    // Somebody else took it. Until the next reset, CMD_READ and CMD_WRITE fail
+
+    FreeHardware(iounit, AHIBase);
+    ioreq->ahir_Std.io_Error = AHIE_UNKNOWN;
+  }
+
   TermIO(ioreq,AHIBase);
 }
 
@@ -813,7 +908,11 @@ ReadCmd ( struct AHIRequest *ioreq,
   ioreq->ahir_Std.io_Actual = 0;
 
   /* Start recording if neccessary */
-  if( ! iounit->IsRecording)
+  if(iounit->AudioCtrl == NULL)
+  {
+    error = AHIE_UNKNOWN;	// A reset could not get the hardware back
+  }
+  else if( ! iounit->IsRecording)
   {
     if( (! iounit->FullDuplex) && iounit->IsPlaying)
     {
@@ -934,7 +1033,11 @@ WriteCmd ( struct AHIRequest *ioreq,
   ioreq->ahir_Std.io_Actual = 0;
 
   /* Start playback if neccessary */
-  if( ! iounit->IsPlaying)
+  if(iounit->AudioCtrl == NULL)
+  {
+    error = AHIE_UNKNOWN;	// A reset could not get the hardware back
+  }
+  else if( ! iounit->IsPlaying)
   {
     if( (! iounit->FullDuplex) && iounit->IsRecording)
     {
@@ -1044,7 +1147,17 @@ StartCmd ( struct AHIRequest *ioreq,
   {
     iounit->StopCnt--;
 
-    if((AHIsubBase = audioctrl->ahiac_SubLib))
+    if(audioctrl == NULL)
+    {
+      struct AHIRequest *ior;	// A reset could not get the hardware back
+
+      while(iounit->StopCnt == 0 && (ior = (struct AHIRequest *) RemHead(
+          (struct List *) &iounit->RequestQueue)))
+      {
+        WriteCmd(ior, AHIBase);
+      }
+    }
+    else if((AHIsubBase = audioctrl->ahiac_SubLib))
     {
       if(iounit->StopCnt == 0)
       {
@@ -1686,6 +1799,11 @@ static void UpdateMasterVolume( struct AHIDevUnit *iounit,
   struct AHIRequest* ioreq1;
   struct AHIRequest* ioreq2;
   struct Library*    AHIsubBase;
+
+  if(iounit->AudioCtrl == NULL)
+  {
+    return;	// A reset could not get the hardware back
+  }
 
   AHIsubBase = ((struct AHIPrivAudioCtrl *) iounit->AudioCtrl)->ahiac_SubLib;
 
