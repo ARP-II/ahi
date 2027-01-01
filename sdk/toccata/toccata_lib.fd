@@ -1,0 +1,61 @@
+* "toccata.library"
+##base _ToccataBase
+##bias 30
+*
+##public
+T_NextFrequency(freq)(d0)
+T_FindFrequency(freq)(d0)
+T_SetPart(tags)(a0)
+T_GetPart(num)(a0)
+T_Capture(tags)(a0)
+T_Playback(tags)(a0)
+T_Pause(pause)(d0)
+T_Stop(flags)(d0)
+T_StartLevel(tags)(a0)
+T_StopLevel()()
+T_Expand(value,mode)(d0,d1)
+T_SaveSettings(flags)(d0)
+T_LoadSettings(flags)(d0)
+T_RawPlayback(tags)(a0)
+*
+* functions added in v2:
+*
+T_IoErr()()
+*
+* functions added in v4:
+*
+T_Open(name,tags)(a0,a1)
+T_Close(handle)(a0)
+T_Record(handle,tags)(a0,a1)
+T_Play(handle,tags)(a0,a1)
+T_Convert(src,dest,samples,srcMode,destMode)(a0,a1,d0,d1,d2)
+T_BytesPerSample(mode)(d0)
+*
+T_OpenFile(name,flags)(a0,d0)
+T_CloseFile(msh)(a0)
+T_ReadFile(msh,buffer,size)(a0,a1,d0)
+*
+* functions added in v5:
+*
+T_WriteSmpte(startVal,fps,task,mask)(d0,d1,a0,d2)
+T_StopSmpte(sh)(a0)
+*
+* functions added in v6:
+*
+*
+*---------- End of public part.
+*---------- Private part is subject to change!
+*
+##private
+*
+T_Reserved1()()
+T_Reserved2()()
+T_Reserved3()()
+T_Reserved4()()
+*
+T_Own()()
+T_Disown()()
+T_SetReg(reg,val)(d0,d1)
+T_GetReg(reg)(d0)
+*
+##end
