@@ -118,7 +118,7 @@ int main(int argc, char **argv) {
         s = (char *) FindToolType(toolarray,"PUBSCREEN");
 
         if( s != NULL ) {
-          strlcpy(pubscreen, s, sizeof(pubscreen));
+          snprintf(pubscreen, sizeof(pubscreen), "%s", s);
           args.pubscreen = pubscreen;
         }
 
