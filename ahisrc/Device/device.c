@@ -861,6 +861,12 @@ FreeHardware ( struct AHIDevUnit *iounit,
     iounit->IsRecording = FALSE;
     iounit->IsPlaying = FALSE;
     iounit->ValidRecord = FALSE;
+
+    // The record buffer was the driver's, and may be freed now. A RecordSignal
+    // for it can still be on its way to DevProc(), which looks at RecordBuffer.
+    iounit->RecordBuffer   = NULL;
+    iounit->RecordSize     = 0;
+    iounit->RecordOffDelay = 0;
   }
 }
 
@@ -982,8 +988,15 @@ DevProc( void )
 
       if(signals & (1L << iounit->RecordSignal))
       {
-        iounit->ValidRecord = TRUE;
-        FeedReaders(iounit,AHIBase);
+        // Only if there is a buffer from the hardware we have now: a CMD_RESET
+        // handled above, in this same round, has stopped the one that sent
+        // the signal.
+
+        if(iounit->RecordBuffer != NULL)
+        {
+          iounit->ValidRecord = TRUE;
+          FeedReaders(iounit,AHIBase);
+        }
       }
     }
   }
