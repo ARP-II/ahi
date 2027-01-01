@@ -748,7 +748,7 @@ AddWords71B( ADDARGS )
 
 #define offseti ( (long) ( offset >> 32 ) )
 
-#define offsetf ( (long) ( 32768 - ( (unsigned long) ( offset & 0xffffffffULL ) >> 17 ) ) )
+#define offsetf ( 0x100000000LL - (LONGLONG) ( offset & 0xffffffffULL ) )
 
 LONG
 AddLong71B( ADDARGS )
