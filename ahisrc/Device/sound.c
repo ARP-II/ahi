@@ -171,14 +171,6 @@ _AHI_SetVol ( UWORD                    channel,
     cd->cd_DelayedVolumeLeft  = cd->cd_NextVolumeLeft;
     cd->cd_DelayedVolumeRight = cd->cd_NextVolumeRight;
 
-    SelectAddRoutine( cd->cd_DelayedVolumeLeft,
-                      cd->cd_DelayedVolumeRight, 
-                      cd->cd_DelayedType, 
-                      audioctrl,
-                     &cd->cd_DelayedScaleLeft,
-                     &cd->cd_DelayedScaleRight, 
-         (ADDFUNC**) &cd->cd_DelayedAddRoutine );
-
     /* Enable anti-click routine */
     cd->cd_AntiClickCount = audioctrl->ac.ahiac_AntiClickSamples;
 
@@ -313,12 +305,7 @@ _AHI_SetFreq ( UWORD                    channel,
     cd->cd_DelayedAdd     = cd->cd_NextAdd;
     cd->cd_DelayedFreqOK  = cd->cd_NextFreqOK;
 
-    // cd->cd_Samples is also calculated when it actually happens...
-
-    cd->cd_DelayedSamples = CalcSamples( cd->cd_DelayedAdd,
-                                         cd->cd_DelayedType,
-                                         cd->cd_DelayedLastOffset,
-                                         cd->cd_DelayedOffset );
+    // cd->cd_Samples is calculated when it actually happens: StartDelayed()
 
     /* Enable anti-click routine */
     cd->cd_AntiClickCount = audioctrl->ac.ahiac_AntiClickSamples;
@@ -492,19 +479,6 @@ _AHI_SetSound ( UWORD                    channel,
       cd->cd_DelayedDataStart     = cd->cd_NextDataStart;
       cd->cd_DelayedType          = cd->cd_NextType;
       cd->cd_DelayedSoundOK       = cd->cd_NextSoundOK;
-
-      SelectAddRoutine( cd->cd_DelayedVolumeLeft,
-                        cd->cd_DelayedVolumeRight,
-                        cd->cd_DelayedType,
-                        audioctrl,
-                       &cd->cd_DelayedScaleLeft,
-                       &cd->cd_DelayedScaleRight,
-           (ADDFUNC**) &cd->cd_DelayedAddRoutine );
-
-      cd->cd_DelayedSamples = CalcSamples( cd->cd_DelayedAdd,
-                                           cd->cd_DelayedType,
-                                           cd->cd_DelayedLastOffset,
-                                           cd->cd_DelayedOffset );
 
       /* Enable anti-click routine */
       cd->cd_AntiClickCount = audioctrl->ac.ahiac_AntiClickSamples;

@@ -1067,18 +1067,6 @@ Mix( struct Hook*             unused_Hook,
               cd->cd_DelayedDataStart     = cd->cd_NextDataStart;
             }
 
-            if( !cd->cd_VolDelayed && !cd->cd_SoundDelayed )
-            {
-              cd->cd_DelayedScaleLeft     = cd->cd_NextScaleLeft;
-              cd->cd_DelayedScaleRight    = cd->cd_NextScaleRight;
-              cd->cd_DelayedAddRoutine    = cd->cd_NextAddRoutine;
-            }
-
-            if( !cd->cd_FreqDelayed && !cd->cd_SoundDelayed )
-            {
-              cd->cd_DelayedSamples       = cd->cd_Samples;
-            }
-
             cd->cd_EOS = TRUE;      // signal End-Of-Sample
             continue;               // .contchannel (same channel, new sound)
           }
