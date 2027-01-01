@@ -1,12 +1,8 @@
-
-
-
-	MACHINE	68010
-
-	incdir	include:
 	include devices/ahi.i
 	include exec/execbase.i
-	include hardware/all.i
+	include hardware/cia.i
+	include hardware/intbits.i
+	include hardware/custom.i
 	include libraries/ahi_sub.i
 	include	utility/hooks.i
 
@@ -14,14 +10,14 @@
 	include	aura.i
 	include	macros.i
 
-	XDEF	_intAHIsub_Disable
-	XDEF	_intAHIsub_Enable
-	XDEF	_intAHIsub_SetVol
-	XDEF	_intAHIsub_SetFreq
-	XDEF	_intAHIsub_SetSound
-	XDEF	_intAHIsub_SetEffect
-	XDEF	_intAHIsub_LoadSound
-	XDEF	_intAHIsub_UnloadSound
+	XDEF	__AHIsub_Disable
+	XDEF	__AHIsub_Enable
+	XDEF	__AHIsub_SetVol
+	XDEF	__AHIsub_SetFreq
+	XDEF	__AHIsub_SetSound
+	XDEF	__AHIsub_SetEffect
+	XDEF	__AHIsub_LoadSound
+	XDEF	__AHIsub_UnloadSound
 
 	XDEF	_InstallUglyInterruptHack
 	XDEF	_UninstallUglyInterruptHack
@@ -37,6 +33,7 @@
 
 	XDEF	_SoftFunc
 
+CUSTOM	EQU	$dff000
 CIAB	EQU	$bfd000
 
 AURAL	EQU	$a20000			; Left DA/AD
@@ -46,7 +43,7 @@ AURAR	EQU	$a20002			; Right DA/AD
 
 ;in:
 * a2	struct AHI_AudioCtrl
-_intAHIsub_Disable:
+__AHIsub_Disable:
 	push	a6
 	move.l	4.w,a6
 	call	Disable
@@ -55,19 +52,19 @@ _intAHIsub_Disable:
 
 ;in:
 * a2	struct AHI_AudioCtrl
-_intAHIsub_Enable:
+__AHIsub_Enable:
 	push	a6
 	move.l	4.w,a6
 	call	Enable
 	pop	a6
 	rts
 
-_intAHIsub_SetVol:
-_intAHIsub_SetFreq:
-_intAHIsub_SetSound:
-_intAHIsub_SetEffect:
-_intAHIsub_LoadSound:
-_intAHIsub_UnloadSound:
+__AHIsub_SetVol:
+__AHIsub_SetFreq:
+__AHIsub_SetSound:
+__AHIsub_SetEffect:
+__AHIsub_LoadSound:
+__AHIsub_UnloadSound:
 	moveq	#AHIS_UNKNOWN,d0
 	rts
 
@@ -115,7 +112,7 @@ _InstallUglyInterruptHack:
 ;in:
 * a2	struct aura *
 _UninstallUglyInterruptHack:
-	push	a5
+	pushm	a5/a6
 	tst.l	a_OldLevel6Int(a2)
 	beq	.dontrestore
 	suba.l	a0,a0
@@ -128,12 +125,14 @@ _UninstallUglyInterruptHack:
 .gotVBR
 	move.l	a_OldLevel6Int(a2),$78(a0)
 .dontrestore
-	pop	a5
+	popm	a5/a6
 	rts
 
+	MACHINE	68010
 GerVBR:
 	movec.l	VBR,a0
 	rte
+	MACHINE	68000
 
 _DummyFunc:
 	moveq	#1,d0
@@ -142,13 +141,13 @@ _DummyFunc:
 ; These functions are optimized for speed, not compability.
 
 _DummyInt:
-	move.w	#INTF_EXTER,CUSTOM+INTREQ	;Clear interrupt flag
+	move.w	#INTF_EXTER,CUSTOM+intreq	;Clear interrupt flag
 	tst.b	CIAB+ciaicr			;Clear
 	rte
 
 _PlayIntMono:
 	pushm	a0-a1
-	move.w	#INTF_EXTER,CUSTOM+INTREQ	;Clear interrupt flag
+	move.w	#INTF_EXTER,CUSTOM+intreq	;Clear interrupt flag
 	tst.b	CIAB+ciaicr			;Clear
 Local1:
 	move.l	#$C0DECAFE,a0			;Modified by InstallUglyInterruptHack()
@@ -184,7 +183,7 @@ _PlayIntStereo:
 _RecordIntStereo:
 _PlayAndRecordIntStereo:
 	pushm	d0-d7/a0-a6
-	move.w	#INTF_EXTER,CUSTOM+INTREQ	;Clear interrupt flag
+	move.w	#INTF_EXTER,CUSTOM+intreq	;Clear interrupt flag
 *	btst	#CIAICRB_TA,CIAB+ciaicr		;Check if Timer A is the source, clear
 *	beq	1$
 	tst.b	CIAB+ciaicr			;Clear

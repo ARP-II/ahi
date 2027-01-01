@@ -16,7 +16,8 @@
 #include <hardware/cia.h>
 #include <resources/cia.h>
 
-#include <proto/cia.h>
+/* Use GG linker stubs: its inline macros lack LP3NB and LP3NRNB. */
+#include <clib/cia_protos.h>
 #include <proto/exec.h>
 #include <proto/utility.h>
 #include <proto/ahi_sub.h>
@@ -24,7 +25,7 @@
 #include <devices/ahi.h>
 #include <libraries/ahi_sub.h>
 
-#include "aura.h"
+#include "library.h"
 
 #define EQ ==
 #define dd ((struct aura *) AudioCtrl->ahiac_DriverData)
@@ -35,26 +36,21 @@
 #define STOPA_AND  CIACRAF_TODIN | CIACRAF_PBON | CIACRAF_OUTMODE | CIACRAF_SPMODE
 #define STOPB_AND  CIACRBF_ALARM | CIACRBF_PBON | CIACRBF_OUTMODE
 
-extern void KPrintF(char *fmt,...);
+typedef void (*InterruptCode)(void);
 
-extern char __far _LibID[];
-extern char __far _LibName[];
+extern void InstallUglyInterruptHack(InterruptCode code __asm("a1"), struct aura *data __asm("a2"));
+extern void UninstallUglyInterruptHack(struct aura *data __asm("a2"));
+extern void DummyFunc(void);
+extern void DummyInt(void);
+extern void PlayIntMono(void);
+extern void RecordIntMono(void);
+extern void PlayAndRecordIntMono(void);
+extern void PlayIntStereo(void);
+extern void RecordIntStereo(void);
+extern void PlayAndRecordIntStereo(void);
+extern void SoftFunc(void);
 
-extern void __asm InstallUglyInterruptHack(register __a1 void (* )(), register __a2 struct aura *);
-extern void __asm UninstallUglyInterruptHack(register __a3 struct aura *);
-extern void __asm DummyFunc(void);
-extern void __asm DummyInt(void);
-extern void __asm PlayIntMono(void);
-extern void __asm RecordIntMono(void);
-extern void __asm PlayAndRecordIntMono(void);
-extern void __asm PlayIntStereo(void);
-extern void __asm RecordIntStereo(void);
-extern void __asm PlayAndRecordIntStereo(void);
-extern void __asm SoftFunc(void);
-
-struct ExecBase *SysBase;
-
-const static void *IntCodeTable[] =
+static const InterruptCode IntCodeTable[] =
 {
   DummyInt,
   PlayIntMono,
@@ -96,40 +92,25 @@ const static ULONG frequency[FREQUENCIES] =
   48000         // DAT
 };
 
-struct Library        *UtilityBase = NULL;
-struct Library        *AHIsubBase = NULL;
 struct CIA            *ciab = (struct CIA *)0xbfd000;
 struct CIABase        *ciabbase = NULL;
 
 BOOL InUse = FALSE;
 
-int  __saveds __asm __UserLibInit (register __a6 struct Library *libbase)
+BOOL DriverInit(struct DriverBase *AHIsubBase)
 {
-  SysBase = *(struct ExecBase **)4;
-  AHIsubBase=libbase;
-
-  if( ! (UtilityBase=OpenLibrary("utility.library",37)))
-  {
-    Alert(AN_Unknown|AG_OpenLib|AO_UtilityLib);
-    return 1;
-  }
-
-  if( ! (ciabbase = OpenResource(CIABNAME)))
-  {
-    return 1;
-  }
-
-  return 0;
+  ciabbase = OpenResource(CIABNAME);
+  return ciabbase != NULL;
 }
 
-void __saveds __asm __UserLibCleanup (register __a6 struct Library *libbase)
+void DriverCleanup(struct DriverBase *AHIsubBase)
 {
-  if(UtilityBase)   { CloseLibrary(UtilityBase); UtilityBase=NULL; }
 }
 
-ULONG __asm __saveds intAHIsub_AllocAudio(
-    register __a1 struct TagItem *tagList,
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl )
+ULONG _AHIsub_AllocAudio(
+    struct TagItem *tagList,
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
 
   // Only one user at the time!
@@ -144,16 +125,17 @@ ULONG __asm __saveds intAHIsub_AllocAudio(
   Permit();
 
 
-  if(AudioCtrl->ahiac_DriverData=AllocVec(sizeof(struct aura),MEMF_PUBLIC|MEMF_CLEAR))
+  if((AudioCtrl->ahiac_DriverData=AllocVec(sizeof(struct aura),MEMF_PUBLIC|MEMF_CLEAR)) != NULL)
   {
 
-    dd->a_CIAperiod=SysBase->ex_EClockFrequency*2/AudioCtrl->ahiac_MixFreq;
-    AudioCtrl->ahiac_MixFreq=SysBase->ex_EClockFrequency/dd->a_CIAperiod/2;
+    /* Use the driver's UtilityBase, not libnix's startup-owned division helper. */
+    dd->a_CIAperiod = UDivMod32(SysBase->ex_EClockFrequency * 2, AudioCtrl->ahiac_MixFreq);
+    AudioCtrl->ahiac_MixFreq = UDivMod32(SysBase->ex_EClockFrequency, dd->a_CIAperiod) / 2;
 
-    if(dd->a_AuraInt=AllocVec(sizeof(struct Interrupt),MEMF_PUBLIC|MEMF_ANY|MEMF_CLEAR))
+    if((dd->a_AuraInt=AllocVec(sizeof(struct Interrupt),MEMF_PUBLIC|MEMF_ANY|MEMF_CLEAR)) != NULL)
     {
       dd->a_AuraInt->is_Node.ln_Type=NT_INTERRUPT;
-      dd->a_AuraInt->is_Node.ln_Name=_LibName;
+      dd->a_AuraInt->is_Node.ln_Name=(STRPTR) LibName;
       dd->a_AuraInt->is_Data=AudioCtrl;
       // It will never be called anyway...
       dd->a_AuraInt->is_Code=(void (* )()) DummyFunc;
@@ -176,11 +158,11 @@ ULONG __asm __saveds intAHIsub_AllocAudio(
 
           InstallUglyInterruptHack(DummyInt, (struct aura *)AudioCtrl->ahiac_DriverData);
 
-          if(dd->a_SoftInt = AllocVec(
-              sizeof(struct Interrupt),MEMF_PUBLIC|MEMF_ANY|MEMF_CLEAR))
+          if((dd->a_SoftInt = AllocVec(
+              sizeof(struct Interrupt),MEMF_PUBLIC|MEMF_ANY|MEMF_CLEAR)) != NULL)
           {
             dd->a_SoftInt->is_Node.ln_Type=NT_INTERRUPT;
-            dd->a_SoftInt->is_Node.ln_Name=_LibName;
+            dd->a_SoftInt->is_Node.ln_Name=(STRPTR) LibName;
             dd->a_SoftInt->is_Data=AudioCtrl;
             dd->a_SoftInt->is_Code=(void (* )()) SoftFunc;
 
@@ -196,23 +178,24 @@ ULONG __asm __saveds intAHIsub_AllocAudio(
   return AHISF_ERROR;
 }
 
-void __asm __saveds intAHIsub_FreeAudio(
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl )
+void _AHIsub_FreeAudio(
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
   if(AudioCtrl->ahiac_DriverData)
   {
     if(dd->a_GotTimerA && dd->a_GotTimerB)
     {
       UninstallUglyInterruptHack((struct aura *)AudioCtrl->ahiac_DriverData);
+    }
 
-      if(dd->a_GotTimerA)
-      {
-        RemICRVector((struct Library *)ciabbase,CIAICRB_TA,dd->a_AuraInt);
-      }
-      if(dd->a_GotTimerB)
-      {
-        RemICRVector((struct Library *)ciabbase,CIAICRB_TB,dd->a_AuraInt);
-      }
+    if(dd->a_GotTimerA)
+    {
+      RemICRVector((struct Library *)ciabbase,CIAICRB_TA,dd->a_AuraInt);
+    }
+    if(dd->a_GotTimerB)
+    {
+      RemICRVector((struct Library *)ciabbase,CIAICRB_TB,dd->a_AuraInt);
     }
     FreeVec(dd->a_SoftInt);
     FreeVec(dd->a_AuraInt);
@@ -225,9 +208,10 @@ void __asm __saveds intAHIsub_FreeAudio(
 
 
 
-ULONG __asm __saveds intAHIsub_Start(
-    register __d0 ULONG Flags,
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl )
+ULONG _AHIsub_Start(
+    ULONG Flags,
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
 
   if(Flags & AHISF_PLAY)
@@ -253,7 +237,7 @@ ULONG __asm __saveds intAHIsub_Start(
       default:
         return AHIE_BADSAMPLETYPE;
     }
-    InstallUglyInterruptHack((void (* )())IntCodeTable[dd->a_Status],
+    InstallUglyInterruptHack(IntCodeTable[dd->a_Status],
         (struct aura *)AudioCtrl->ahiac_DriverData);
 
 /*
@@ -294,7 +278,7 @@ ULONG __asm __saveds intAHIsub_Start(
     dd->a_RecMessage->ahirm_Type=AHIST_S16S;
 
     dd->a_Status |= STATUS_RECORD;
-    InstallUglyInterruptHack((void (* )())IntCodeTable[dd->a_Status],
+    InstallUglyInterruptHack(IntCodeTable[dd->a_Status],
         (struct aura *)AudioCtrl->ahiac_DriverData);
 
 // Start the interval timer - we will start the counter after
@@ -313,21 +297,24 @@ ULONG __asm __saveds intAHIsub_Start(
   return AHIE_OK;
 }
 
-void __asm __saveds __interrupt intAHIsub_Update(
-    register __d0 ULONG Flags,
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl )
+ULONG _AHIsub_Update(
+    ULONG Flags,
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
+  return AHIE_OK;
 }
 
 
-void __asm __saveds intAHIsub_Stop(
-    register __d0 ULONG Flags,
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl )
+ULONG _AHIsub_Stop(
+    ULONG Flags,
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
   if(Flags & AHISF_PLAY)
   {
     dd->a_Status &= ~STATUS_PLAY;
-    InstallUglyInterruptHack((void (* )())IntCodeTable[dd->a_Status],
+    InstallUglyInterruptHack(IntCodeTable[dd->a_Status],
         (struct aura *)AudioCtrl->ahiac_DriverData);
 
     FreeVec(dd->a_MixBuffer1);
@@ -339,7 +326,7 @@ void __asm __saveds intAHIsub_Stop(
   if(Flags & AHISF_RECORD)
   {
     dd->a_Status &= ~STATUS_RECORD;
-    InstallUglyInterruptHack((void (* )())IntCodeTable[dd->a_Status],
+    InstallUglyInterruptHack(IntCodeTable[dd->a_Status],
         (struct aura *)AudioCtrl->ahiac_DriverData);
 
     FreeVec(dd->a_RecBuffer1);
@@ -357,16 +344,18 @@ void __asm __saveds intAHIsub_Stop(
     ciab->ciacra &= STOPA_AND;
     Enable();
   }
+  return AHIE_OK;
 }
 
 
 
-LONG __asm __saveds intAHIsub_GetAttr(
-    register __d0 ULONG Attribute,
-    register __d1 LONG Argument,
-    register __d2 LONG Default,
-    register __a1 struct TagItem *tagList,
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl)
+LONG _AHIsub_GetAttr(
+    ULONG Attribute,
+    LONG Argument,
+    LONG Default,
+    struct TagItem *tagList,
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
   switch(Attribute)
   {
@@ -399,7 +388,7 @@ LONG __asm __saveds intAHIsub_GetAttr(
     case AHIDB_Copyright:
       return (LONG) "Public Domain";
     case AHIDB_Version:
-      return (LONG) _LibID;
+      return (LONG) LibIDString;
     case AHIDB_Annotation:
       return (LONG) "This driver plays some very nasty tricks with the\n"
                     "Level 6 interrupt, and will not work unless it can\n"
@@ -432,10 +421,11 @@ LONG __asm __saveds intAHIsub_GetAttr(
   }
 }
 
-LONG __asm __saveds __interrupt intAHIsub_HardwareControl(
-    register __d0 ULONG attribute,
-    register __d1 LONG argument,
-    register __a2 struct AHIAudioCtrlDrv *AudioCtrl )
+LONG _AHIsub_HardwareControl(
+    ULONG attribute,
+    LONG argument,
+    struct AHIAudioCtrlDrv *AudioCtrl,
+    struct DriverBase *AHIsubBase )
 {
   switch (attribute)
   {

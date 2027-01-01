@@ -1,3 +1,9 @@
+#ifndef AHI_Drivers_Aura_DriverData_h
+#define AHI_Drivers_Aura_DriverData_h
+
+#include "DriverBase.h"
+
+#define DRIVERBASE_SIZEOF sizeof(struct DriverBase)
 
 struct aura {
 	UBYTE			 a_Flags;
@@ -25,3 +31,5 @@ struct aura {
 #define STATUS_PLAY	1
 #define STATUS_RECORD	2
 #define STATUS_STEREO	4
+
+#endif

@@ -1,0 +1,10 @@
+#
+#  Makefile.in for the Aura sound driver
+#
+
+srcdir		= @srcdir@
+
+C_DRIVER	= aura
+MODEFILE	= AURA
+
+include ../Common/Makefile.68k
