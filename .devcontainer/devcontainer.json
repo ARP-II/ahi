@@ -5,6 +5,7 @@
     "dockerfile": "Dockerfile",
     "options": ["--pull"]
   },
+  "securityOpt": ["seccomp=unconfined"],
   "customizations": {
     "vscode": {
       "settings": {

@@ -49,7 +49,7 @@ RUN --mount=from=sdk,target=/sdk \
     bash /tmp/install-sdk.sh && gg-smoke --release
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      curl fish less nano openssh-client procps ripgrep unzip zip \
+      curl fish gh less nano openssh-client procps ripgrep unzip zip \
     && rm -rf /var/lib/apt/lists/*
 
 COPY .devcontainer/shell-defaults.bash /tmp/ahi-shell-defaults.bash
