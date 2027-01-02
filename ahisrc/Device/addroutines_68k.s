@@ -151,6 +151,20 @@ a6	right lastpoint
 	silence	AddLofiSilenceMonoB,   1, sub, sub
 	silence	AddLofiSilenceStereoB, 2, sub, sub
 
+/* Playing backwards: the add is subtracted from the offset (d3, d4.w).
+
+   The HiFi routines take the sample after the one at d3 as the start point
+   (a3/a4), which is there except at the first frame of a sound, and the one
+   at d3 as the end point (d7). They swap the two before interpolating, so
+   that the fraction in d4.w can be used as it is:
+
+	end + (start - end) * fraction
+
+   With a fraction of 0 that is the sample at d3, and nothing before it is
+   read. The fraction is used with 15 bits, as in the C routines: lsr.w
+   halves it, and addx.w puts back the bit that fell out (muls leaves X
+   alone). */
+
 	.macro	prelude
 
 	movem.l	d2-d7/a2-a6,-(sp)
@@ -1893,7 +1907,6 @@ _AddLofiWordsStereo:
 
 _AddByteMonoB:
 	prelude
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -1903,7 +1916,7 @@ _AddByteMonoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	cmp.l	a2,d3
@@ -1918,9 +1931,11 @@ _AddByteMonoB:
 	move.b	(0,a0,d3.l),d7
 	lsl.w	#8,d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -1946,7 +1961,7 @@ _AddByteMonoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	cmp.l	a2,d3
@@ -1961,9 +1976,11 @@ _AddByteMonoB:
 	move.b	(0,a0,d3.l),d7
 	lsl.w	#8,d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -1985,10 +2002,9 @@ _AddByteMonoB:
 	ext.l	d7
 	move.l	d7,([StartPointLeft,sp])
 
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -2001,7 +2017,6 @@ _AddLofiByteMonoB:
 	prelude
 	asr.l	#8,d1
 	asr.l	#8,d2
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -2011,7 +2026,7 @@ _AddLofiByteMonoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	move.b	(0,a0,d3.l),d7
@@ -2037,7 +2052,7 @@ _AddLofiByteMonoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	move.b	(0,a0,d3.l),d7
@@ -2054,10 +2069,9 @@ _AddLofiByteMonoB:
 	moveq	#0,d5				/* Prevent the last add */
 	moveq	#0,d6
 8:	/* .exit */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -2070,7 +2084,6 @@ _AddLofiByteMonoB:
 
 _AddBytesMonoB:
 	prelude
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -2082,7 +2095,7 @@ _AddBytesMonoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	cmp.l	a2,d3
@@ -2101,9 +2114,11 @@ _AddBytesMonoB:
 	move.b	(0,a0,d3.l*2),d7
 	lsl.w	#8,d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2111,9 +2126,11 @@ _AddBytesMonoB:
 	move.b	(1,a0,d3.l*2),d7
 	lsl.w	#8,d7
 	ext.l	d7
+	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -2154,7 +2171,7 @@ _AddBytesMonoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	cmp.l	a2,d3
@@ -2173,9 +2190,11 @@ _AddBytesMonoB:
 	move.b	(0,a0,d3.l*2),d7
 	lsl.w	#8,d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2183,9 +2202,11 @@ _AddBytesMonoB:
 	move.b	(1,a0,d3.l*2),d7
 	lsl.w	#8,d7
 	ext.l	d7
+	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -2215,10 +2236,9 @@ _AddBytesMonoB:
 	ext.l	d7
 	move.l	d7,([StartPointRight,sp])
 
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -2231,7 +2251,6 @@ _AddLofiBytesMonoB:
 	prelude
 	asr.l	#8,d1
 	asr.l	#8,d2
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -2243,7 +2262,7 @@ _AddLofiBytesMonoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	move.b	(0,a0,d3.l*2),d7
@@ -2290,7 +2309,7 @@ _AddLofiBytesMonoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	move.b	(0,a0,d3.l*2),d7
@@ -2316,10 +2335,9 @@ _AddLofiBytesMonoB:
 	moveq	#0,d5				/* Prevent the last add */
 	moveq	#0,d6
 8:	/* .exit */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -2332,7 +2350,6 @@ _AddLofiBytesMonoB:
 
 _AddByteStereoB:
 	prelude
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -2344,7 +2361,7 @@ _AddByteStereoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	cmp.l	a2,d3
@@ -2359,9 +2376,11 @@ _AddByteStereoB:
 	move.b	(0,a0,d3.l),d7
 	lsl.w	#8,d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2390,7 +2409,7 @@ _AddByteStereoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	cmp.l	a2,d3
@@ -2405,9 +2424,11 @@ _AddByteStereoB:
 	move.b	(0,a0,d3.l),d7
 	lsl.w	#8,d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2432,10 +2453,9 @@ _AddByteStereoB:
 	ext.l	d7
 	move.l	d7,([StartPointLeft,sp])
 
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -2448,7 +2468,6 @@ _AddLofiByteStereoB:
 	prelude
 	asr.l	#8,d1
 	asr.l	#8,d2
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -2460,7 +2479,7 @@ _AddLofiByteStereoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	move.b	(0,a0,d3.l),d7
@@ -2490,7 +2509,7 @@ _AddLofiByteStereoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	move.b	(0,a0,d3.l),d7
@@ -2511,10 +2530,9 @@ _AddLofiByteStereoB:
 	moveq	#0,d5				/* Prevent the last add */
 	moveq	#0,d6
 8:	/* .exit */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -2527,7 +2545,6 @@ _AddLofiByteStereoB:
 
 _AddBytesStereoB:
 	prelude
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -2539,7 +2556,7 @@ _AddBytesStereoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	cmp.l	a2,d3
@@ -2558,9 +2575,11 @@ _AddBytesStereoB:
 	move.b	(0,a0,d3.l*2),d7
 	lsl.w	#8,d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2568,9 +2587,11 @@ _AddBytesStereoB:
 	move.b	(1,a0,d3.l*2),d7
 	lsl.w	#8,d7
 	ext.l	d7
+	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -2611,7 +2632,7 @@ _AddBytesStereoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	cmp.l	a2,d3
@@ -2630,9 +2651,11 @@ _AddBytesStereoB:
 	move.b	(0,a0,d3.l*2),d7
 	lsl.w	#8,d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2640,9 +2663,11 @@ _AddBytesStereoB:
 	move.b	(1,a0,d3.l*2),d7
 	lsl.w	#8,d7
 	ext.l	d7
+	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -2672,10 +2697,9 @@ _AddBytesStereoB:
 	ext.l	d7
 	move.l	d7,([StartPointRight,sp])
 
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -2688,7 +2712,6 @@ _AddLofiBytesStereoB:
 	prelude
 	asr.l	#8,d1
 	asr.l	#8,d2
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -2700,7 +2723,7 @@ _AddLofiBytesStereoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	move.b	(0,a0,d3.l*2),d7
@@ -2747,7 +2770,7 @@ _AddLofiBytesStereoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	move.b	(0,a0,d3.l*2),d7
@@ -2773,10 +2796,9 @@ _AddLofiBytesStereoB:
 	moveq	#0,d5				/* Prevent the last add */
 	moveq	#0,d6
 8:	/* .exit */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -2789,7 +2811,6 @@ _AddLofiBytesStereoB:
 
 _AddWordMonoB:
 	prelude
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -2799,7 +2820,7 @@ _AddWordMonoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	cmp.l	a2,d3
@@ -2811,9 +2832,11 @@ _AddWordMonoB:
 4:	/* .got_sampleZ */
 	move.w	(0,a0,d3.l*2),d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2839,7 +2862,7 @@ _AddWordMonoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	cmp.l	a2,d3
@@ -2851,9 +2874,11 @@ _AddWordMonoB:
 4:	/* .got_sample */
 	move.w	(0,a0,d3.l*2),d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2874,10 +2899,9 @@ _AddWordMonoB:
 	ext.l	d7
 	move.l	d7,([StartPointLeft,sp])
 
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -2888,7 +2912,6 @@ _AddWordMonoB:
 
 _AddLofiWordMonoB:
 	prelude
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -2898,7 +2921,7 @@ _AddLofiWordMonoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	move.w	(0,a0,d3.l*2),a3		/* sign extend */
@@ -2925,7 +2948,7 @@ _AddLofiWordMonoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	move.w	(0,a0,d3.l*2),a3		/* sign extend */
@@ -2943,10 +2966,9 @@ _AddLofiWordMonoB:
 	moveq	#0,d5				/* Prevent the last add */
 	moveq	#0,d6
 8:	/* .exit */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -2959,7 +2981,6 @@ _AddLofiWordMonoB:
 
 _AddWordsMonoB:
 	prelude
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -2971,7 +2992,7 @@ _AddWordsMonoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	cmp.l	a2,d3
@@ -2985,18 +3006,22 @@ _AddWordsMonoB:
 4:	/* .got_sampleZ */
 	move.w	(0,a0,d3.l*4),d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
 
 	move.w	(2,a0,d3.l*4),d7
 	ext.l	d7
+	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -3017,7 +3042,7 @@ _AddWordsMonoB:
 	bgt.b	5f
 	beq.b	6f
 	tst.l	a4
-	bge.b	7f
+	bge	7f
 	bra.b	6f
 5:	/* .lastpoint_gtZ */
 	tst.l	a4
@@ -3037,7 +3062,7 @@ _AddWordsMonoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	cmp.l	a2,d3
@@ -3051,18 +3076,22 @@ _AddWordsMonoB:
 4:	/* .got_sample */
 	move.w	(0,a0,d3.l*4),d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
 
 	move.w	(2,a0,d3.l*4),d7
 	ext.l	d7
+	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -3090,10 +3119,9 @@ _AddWordsMonoB:
 	ext.l	d7
 	move.l	d7,([StartPointRight,sp])
 
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -3104,7 +3132,6 @@ _AddWordsMonoB:
 
 _AddLofiWordsMonoB:
 	prelude
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -3116,7 +3143,7 @@ _AddLofiWordsMonoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	move.w	(0,a0,d3.l*4),a3		/* sign extend */
@@ -3161,7 +3188,7 @@ _AddLofiWordsMonoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	move.w	(0,a0,d3.l*4),a3		/* sign extend */
@@ -3185,10 +3212,9 @@ _AddLofiWordsMonoB:
 	moveq	#0,d5				/* Prevent the last add */
 	moveq	#0,d6
 8:	/* .exit */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -3201,7 +3227,6 @@ _AddLofiWordsMonoB:
 
 _AddWordStereoB:
 	prelude
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -3213,7 +3238,7 @@ _AddWordStereoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	cmp.l	a2,d3
@@ -3225,9 +3250,11 @@ _AddWordStereoB:
 4:	/* .got_sampleZ */
 	move.w	(0,a0,d3.l*2),d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -3256,7 +3283,7 @@ _AddWordStereoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	cmp.l	a2,d3
@@ -3268,9 +3295,11 @@ _AddWordStereoB:
 4:	/* .got_sample */
 	move.w	(0,a0,d3.l*2),d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -3294,10 +3323,9 @@ _AddWordStereoB:
 	ext.l	d7
 	move.l	d7,([StartPointLeft,sp])
 
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -3308,7 +3336,6 @@ _AddWordStereoB:
 
 _AddLofiWordStereoB:
 	prelude
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -3320,7 +3347,7 @@ _AddLofiWordStereoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	move.w	(0,a0,d3.l*2),a3		/* sign extend */
@@ -3351,7 +3378,7 @@ _AddLofiWordStereoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	move.w	(0,a0,d3.l*2),a3		/* sign extend */
@@ -3373,10 +3400,9 @@ _AddLofiWordStereoB:
 	moveq	#0,d5				/* Prevent the last add */
 	moveq	#0,d6
 8:	/* .exit */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -3389,7 +3415,6 @@ _AddLofiWordStereoB:
 
 _AddWordsStereoB:
 	prelude
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -3401,7 +3426,7 @@ _AddWordsStereoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	cmp.l	a2,d3
@@ -3415,18 +3440,22 @@ _AddWordsStereoB:
 4:	/* .got_sampleZ */
 	move.w	(0,a0,d3.l*4),d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
 
 	move.w	(2,a0,d3.l*4),d7
 	ext.l	d7
+	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -3447,7 +3476,7 @@ _AddWordsStereoB:
 	bgt.b	5f
 	beq.b	6f
 	tst.l	a4
-	bge.b	7f
+	bge	7f
 	bra.b	6f
 5:	/* .lastpoint_gtZ */
 	tst.l	a4
@@ -3467,7 +3496,7 @@ _AddWordsStereoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	cmp.l	a2,d3
@@ -3481,18 +3510,22 @@ _AddWordsStereoB:
 4:	/* .got_sample */
 	move.w	(0,a0,d3.l*4),d7
 	ext.l	d7
+	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
 
 	move.w	(2,a0,d3.l*4),d7
 	ext.l	d7
+	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -3520,10 +3553,9 @@ _AddWordsStereoB:
 	ext.l	d7
 	move.l	d7,([StartPointRight,sp])
 
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
@@ -3534,7 +3566,6 @@ _AddWordsStereoB:
 
 _AddLofiWordsStereoB:
 	prelude
-	neg.w	d4
 
 	tst.w	(StopAtZero,sp)
 	bne.b	1f
@@ -3546,7 +3577,7 @@ _AddLofiWordsStereoB:
 	bra	7f
 
 0:	/* .next_sampleZ */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 1:	/* .first_sampleZ */
 	move.w	(0,a0,d3.l*4),a3		/* sign extend */
@@ -3591,7 +3622,7 @@ _AddLofiWordsStereoB:
 	bra.b	8f
 
 0:	/* .next_sample */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 2:	/* .first_sample */
 	move.w	(0,a0,d3.l*4),a3		/* sign extend */
@@ -3615,10 +3646,9 @@ _AddLofiWordsStereoB:
 	moveq	#0,d5				/* Prevent the last add */
 	moveq	#0,d6
 8:	/* .exit */
-	add.w	d6,d4
+	sub.w	d6,d4
 	subx.l	d5,d3
 
-	neg.w	d4
 	move.l	d3,([Offset,sp],0)		/* Integer offset */
 	move.w	d4,([Offset,sp],4)		/* Fraction offset (16 bit) */
 
