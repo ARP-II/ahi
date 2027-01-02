@@ -903,7 +903,8 @@ Mix( struct Hook*             unused_Hook,
 
 	    ULONG lo = (ULONG) (cd->cd_LastOffset >> 32);
 
-	    switch( cd->cd_Type ) {
+	    /* Backwards too: the direction is no part of the format */
+	    switch( cd->cd_Type & ~AHIST_BW ) {
 
 	      case AHIST_M8S:
 		cd->cd_StartPointL = ((BYTE*) cd->cd_DataStart)[ lo ] << 8;
