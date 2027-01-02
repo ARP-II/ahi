@@ -161,7 +161,9 @@ a6	right lastpoint
 	end + (start - end) * fraction
 
    With a fraction of 0 that is the sample at d3, and nothing before it is
-   read. */
+   read. The fraction is used with 15 bits, as in the C routines: lsr.w
+   halves it, and addx.w puts back the bit that fell out (muls leaves X
+   alone). */
 
 	.macro	prelude
 
@@ -1931,8 +1933,9 @@ _AddByteMonoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -1975,8 +1978,9 @@ _AddByteMonoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2112,8 +2116,9 @@ _AddBytesMonoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2123,8 +2128,9 @@ _AddBytesMonoB:
 	ext.l	d7
 	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -2186,8 +2192,9 @@ _AddBytesMonoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2197,8 +2204,9 @@ _AddBytesMonoB:
 	ext.l	d7
 	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -2370,8 +2378,9 @@ _AddByteStereoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2417,8 +2426,9 @@ _AddByteStereoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2567,8 +2577,9 @@ _AddBytesStereoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2578,8 +2589,9 @@ _AddBytesStereoB:
 	ext.l	d7
 	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -2641,8 +2653,9 @@ _AddBytesStereoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2652,8 +2665,9 @@ _AddBytesStereoB:
 	ext.l	d7
 	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -2820,8 +2834,9 @@ _AddWordMonoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2861,8 +2876,9 @@ _AddWordMonoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -2992,8 +3008,9 @@ _AddWordsMonoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -3002,8 +3019,9 @@ _AddWordsMonoB:
 	ext.l	d7
 	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -3060,8 +3078,9 @@ _AddWordsMonoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -3070,8 +3089,9 @@ _AddWordsMonoB:
 	ext.l	d7
 	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -3232,8 +3252,9 @@ _AddWordStereoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -3276,8 +3297,9 @@ _AddWordStereoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -3420,8 +3442,9 @@ _AddWordsStereoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -3430,8 +3453,9 @@ _AddWordsStereoB:
 	ext.l	d7
 	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
@@ -3488,8 +3512,9 @@ _AddWordsStereoB:
 	ext.l	d7
 	exg	d7,a3
 	sub.l	a3,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a3
@@ -3498,8 +3523,9 @@ _AddWordsStereoB:
 	ext.l	d7
 	exg	d7,a4
 	sub.l	a4,d7
-	asr.l	#1,d7
+	lsr.w	#1,d4
 	muls.l	d4,d7
+	addx.w	d4,d4
 	asr.l	#7,d7
 	asr.l	#8,d7
 	add.l	d7,a4
