@@ -112,10 +112,17 @@ a6	right lastpoint
    shift  log2 of the bytes per frame in the mixing buffer: 1 and 2 for 16 bit
           mono and stereo, 2 and 3 for the 32 bit HiFi buffers
    fop    what to do with the fraction: add or sub
-   iop    what to do with the integer part: add or sub */
+   iop    what to do with the integer part: add or sub
+   hifi   1 for the HiFi routines: the offset moves past all frames but the
+          last. The caller goes on at its exit (8f), which fetches the
+          endpoint of that last frame as the next start point and then takes
+          the last step. The destination pointer moves past all of them. */
 
-	.macro	silence	name, shift, fop, iop
+	.macro	silence	name, shift, fop, iop, hifi
 \name:
+ .if	\hifi
+	subq.l	#1,d0
+ .endif
  .if	CPU < 68060
 	move.w	d5,d1			/* AddI<65535 */
 	swap.w	d1
@@ -138,18 +145,21 @@ a6	right lastpoint
  .endif
 	lsl.l	#\shift,d0
 	add.l	d0,a1			/* Update dst pointer */
+ .if	\hifi
+	addq.l	#1<<\shift,a1		/* ...for the last frame too */
+ .endif
 	moveq	#0,d0
 	rts
 	.endm
 
-	silence	AddSilenceMono,        2, add, add
-	silence	AddSilenceStereo,      3, add, add
-	silence	AddSilenceMonoB,       2, sub, sub
-	silence	AddSilenceStereoB,     3, sub, sub
-	silence	AddLofiSilenceMono,    1, add, add
-	silence	AddLofiSilenceStereo,  2, add, add
-	silence	AddLofiSilenceMonoB,   1, sub, sub
-	silence	AddLofiSilenceStereoB, 2, sub, sub
+	silence	AddSilenceMono,        2, add, add, 1
+	silence	AddSilenceStereo,      3, add, add, 1
+	silence	AddSilenceMonoB,       2, sub, sub, 1
+	silence	AddSilenceStereoB,     3, sub, sub, 1
+	silence	AddLofiSilenceMono,    1, add, add, 0
+	silence	AddLofiSilenceStereo,  2, add, add, 0
+	silence	AddLofiSilenceMonoB,   1, sub, sub, 0
+	silence	AddLofiSilenceStereoB, 2, sub, sub, 0
 
 /* Playing backwards: the add is subtracted from the offset (d3, d4.w).
 
@@ -203,7 +213,7 @@ _AddByteMono:
 	tst.l	d1
 	bne.b	2f
 	bsr	AddSilenceMono
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	add.w	d6,d4
@@ -379,7 +389,7 @@ _AddBytesMono:
 	tst.l	d2
 	bne	2f
 	bsr	AddSilenceMono
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	add.w	d6,d4
@@ -637,7 +647,7 @@ _AddByteStereo:
 	tst.l	d2
 	bne.b	2f
 	bsr	AddSilenceStereo
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	add.w	d6,d4
@@ -831,7 +841,7 @@ _AddBytesStereo:
 	tst.l	d2
 	bne	2f
 	bsr	AddSilenceStereo
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	add.w	d6,d4
@@ -1087,7 +1097,7 @@ _AddWordMono:
 	tst.l	d1
 	bne.b	2f
 	bsr	AddSilenceMono
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	add.w	d6,d4
@@ -1255,7 +1265,7 @@ _AddWordsMono:
 	tst.l	d2
 	bne	2f
 	bsr	AddSilenceMono
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	add.w	d6,d4
@@ -1493,7 +1503,7 @@ _AddWordStereo:
 	tst.l	d2
 	bne.b	2f
 	bsr	AddSilenceStereo
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	add.w	d6,d4
@@ -1677,7 +1687,7 @@ _AddWordsStereo:
 	tst.l	d2
 	bne	2f
 	bsr	AddSilenceStereo
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	add.w	d6,d4
@@ -1913,7 +1923,7 @@ _AddByteMonoB:
 	tst.l	d1
 	bne.b	2f
 	bsr	AddSilenceMonoB
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	sub.w	d6,d4
@@ -2092,7 +2102,7 @@ _AddBytesMonoB:
 	tst.l	d2
 	bne	2f
 	bsr	AddSilenceMonoB
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	sub.w	d6,d4
@@ -2358,7 +2368,7 @@ _AddByteStereoB:
 	tst.l	d2
 	bne.b	2f
 	bsr	AddSilenceStereoB
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	sub.w	d6,d4
@@ -2553,7 +2563,7 @@ _AddBytesStereoB:
 	tst.l	d2
 	bne	2f
 	bsr	AddSilenceStereoB
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	sub.w	d6,d4
@@ -2817,7 +2827,7 @@ _AddWordMonoB:
 	tst.l	d1
 	bne.b	2f
 	bsr	AddSilenceMonoB
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	sub.w	d6,d4
@@ -2989,7 +2999,7 @@ _AddWordsMonoB:
 	tst.l	d2
 	bne	2f
 	bsr	AddSilenceMonoB
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	sub.w	d6,d4
@@ -3235,7 +3245,7 @@ _AddWordStereoB:
 	tst.l	d2
 	bne.b	2f
 	bsr	AddSilenceStereoB
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	sub.w	d6,d4
@@ -3423,7 +3433,7 @@ _AddWordsStereoB:
 	tst.l	d2
 	bne	2f
 	bsr	AddSilenceStereoB
-	bra	7f
+	bra	8f			/* the last frame is left to .exit */
 
 0:	/* .next_sampleZ */
 	sub.w	d6,d4
